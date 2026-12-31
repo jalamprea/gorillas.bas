@@ -8,12 +8,15 @@ import type {
   MatchState,
   PlayerIndex,
   Round,
+  RulesVersion,
   Throw,
   TurnResult,
 } from './types';
 import { LIMITS } from './world';
 
 export const DEFAULT_POINTS_TO_WIN = 3;
+/** Rules for new matches. */
+export const CURRENT_RULES: RulesVersion = 2;
 
 function inRange(value: number, { min, max }: { min: number; max: number }): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
@@ -27,11 +30,17 @@ export function otherPlayer(player: PlayerIndex): PlayerIndex {
   return player === 0 ? 1 : 0;
 }
 
-/** Rounds only depend on the match seed and their position. */
-export function createRound(seed: number, index: number): Round {
+/** Rounds only depend on the match seed, their position and the rules. */
+export function createRound(seed: number, index: number, rules: RulesVersion = 1): Round {
   const rng = createRng(deriveSeed(seed, index));
-  const city = createCity(rng);
-  return { index, city, wind: createWind(rng), craters: [], solid: createSolid(city.buildings) };
+  const city = createCity(rng, rules);
+  return {
+    index,
+    city,
+    wind: createWind(rng, rules),
+    craters: [],
+    solid: createSolid(city.buildings),
+  };
 }
 
 export function createMatch(config: MatchConfig): MatchState {
@@ -39,9 +48,12 @@ export function createMatch(config: MatchConfig): MatchState {
   if (!inRange(config.pointsToWin, { min: 1, max: 99 })) {
     throw new RangeError('Invalid points to win');
   }
+  if (config.rules !== undefined && config.rules !== 1 && config.rules !== 2) {
+    throw new RangeError('Unknown rules');
+  }
   return {
     config,
-    round: createRound(config.seed, 0),
+    round: createRound(config.seed, 0, config.rules),
     scores: [0, 0],
     turn: 0,
     throws: [],
@@ -80,7 +92,7 @@ export function playThrow(state: MatchState, shot: Throw): TurnResult {
   if (scores[scorer] >= state.config.pointsToWin) {
     return { flight, scorer, state: { ...next, scores, winner: scorer } };
   }
-  const round = createRound(state.config.seed, state.round.index + 1);
+  const round = createRound(state.config.seed, state.round.index + 1, state.config.rules);
   return { flight, scorer, state: { ...next, scores, round } };
 }
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createCity, createWind } from './city';
-import { launchPoint } from './physics';
+import { CURRENT_RULES, createRound } from './match';
+import { launchPoint, simulateFlight } from './physics';
 import { createRng } from './rng';
 import { carveCrater, createSolid, isSolid } from './terrain';
+import type { City, PlayerIndex, Round } from './types';
 import { CRATER_RADIUS, GORILLA_SIZE, SUN, WORLD_HEIGHT, WORLD_WIDTH } from './world';
 
 const seeds = Array.from({ length: 500 }, (_, i) => i * 7919);
@@ -47,6 +49,56 @@ describe('createCity', () => {
   });
 });
 
+describe('createCity with the current rules', () => {
+  const varied = seeds.map((seed) => createCity(createRng(seed), CURRENT_RULES));
+  const distances = (all: readonly City[]) =>
+    all.map(({ gorillas: [left, right] }) => right.x - left.x);
+
+  it('stands each gorilla whole on a roof, with buildings in between', () => {
+    for (const { buildings, gorillas } of varied) {
+      const [left, right] = gorillas.map(({ x, y }) =>
+        buildings.findIndex(
+          (b) => x >= b.x && x + GORILLA_SIZE <= b.x + b.width && y + GORILLA_SIZE === b.top,
+        ),
+      );
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right! - left!).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('has closer and farther duels than the original', () => {
+    expect(Math.min(...distances(varied))).toBeLessThan(Math.min(...distances(cities)) - 100);
+    expect(Math.max(...distances(varied))).toBeGreaterThan(Math.max(...distances(cities)));
+  });
+
+  it('never puts a wall right in front of a gorilla', () => {
+    for (const { buildings, gorillas } of varied) {
+      const left = buildings.findIndex((b) => b.x + b.width > gorillas[0].x);
+      const right = buildings.findIndex((b) => b.x + b.width > gorillas[1].x);
+      expect(buildings[left]!.top - buildings[left + 1]!.top).toBeLessThanOrEqual(75);
+      expect(buildings[right]!.top - buildings[right - 1]!.top).toBeLessThanOrEqual(75);
+    }
+  });
+
+  it('always has a throw that wins', () => {
+    const wins = (round: Round, player: PlayerIndex) => {
+      for (let angle = 60; angle < 89; angle++) {
+        for (const a of [angle, 120 - angle]) {
+          for (let velocity = 30; velocity <= 120; velocity++) {
+            const { impact } = simulateFlight(round, player, { angle: a, velocity });
+            if (impact.kind === 'gorilla' && impact.victim !== player) return true;
+          }
+        }
+      }
+      return false;
+    };
+    for (let seed = 0; seed < 10; seed++) {
+      const round = createRound(seed, 0, CURRENT_RULES);
+      expect([wins(round, 0), wins(round, 1)]).toEqual([true, true]);
+    }
+  });
+});
+
 describe('createWind', () => {
   it('stays in the original range and reaches both directions', () => {
     const rng = createRng(1);
@@ -54,6 +106,16 @@ describe('createWind', () => {
     expect(Math.min(...winds)).toBe(-14);
     expect(Math.max(...winds)).toBe(15);
     expect(winds).toContain(0);
+  });
+
+  it('blows harder with the current rules, equally to both sides', () => {
+    const rng = createRng(1);
+    const winds = Array.from({ length: 20000 }, () => createWind(rng, CURRENT_RULES));
+    const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    expect(Math.min(...winds)).toBe(-15);
+    expect(Math.max(...winds)).toBe(15);
+    expect(Math.abs(average(winds))).toBeLessThan(0.3);
+    expect(average(winds.map(Math.abs))).toBeGreaterThan(5);
   });
 });
 

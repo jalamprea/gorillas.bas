@@ -56,10 +56,15 @@ export interface Flight {
   readonly impact: Impact;
 }
 
+/** How rounds are generated. A match keeps the rules it started with, so it can be replayed. */
+export type RulesVersion = 1 | 2;
+
 export interface MatchConfig {
   /** Unsigned 32-bit integer. */
   readonly seed: number;
   readonly pointsToWin: number;
+  /** Missing in matches older than version 2. */
+  readonly rules?: RulesVersion;
 }
 
 export interface MatchState {

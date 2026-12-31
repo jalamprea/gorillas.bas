@@ -3,8 +3,8 @@ import { LIMITS, type PlayerIndex, type Point } from '../../core';
 /** What can be set by dragging. The fields accept everything in `LIMITS`. */
 export const DRAG_RANGE = {
   angle: { min: LIMITS.angle.min, max: 180 },
-  // In 60 simulated cities no throw under 49 hit the rival, and 83 was always enough to do it.
-  velocity: { min: 30, max: 150 },
+  // In 900 simulated positions there was always a winning throw in this range.
+  velocity: { min: 30, max: 120 },
 } as const;
 
 /** Reads a value, still with decimals, from each position of the pointer. */

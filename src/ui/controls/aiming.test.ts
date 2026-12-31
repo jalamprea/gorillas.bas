@@ -52,19 +52,19 @@ describe('angle', () => {
 
 describe('velocity', () => {
   // 3 pixels per unit.
-  const track = { low: 0, high: 360, y: 500 };
+  const track = { low: 0, high: 270, y: 500 };
   const at = (x: number, y = track.y) => ({ x, y });
 
   it('goes to the pressed place, or stays when the handle is held', () => {
-    expect(readVelocity(track, 50, at(300))(at(300))).toBe(130);
+    expect(readVelocity(track, 50, at(240))(at(240))).toBe(110);
     const held = readVelocity(track, 50, at(70));
     expect(held(at(70))).toBe(50);
     expect(held(at(100))).toBe(60);
   });
 
   it('grows towards the rival of player 2 too', () => {
-    const mirrored = { low: 360, high: 0, y: 500 };
-    expect(readVelocity(mirrored, 50, at(300))(at(270))).toBe(60);
+    const mirrored = { low: 270, high: 0, y: 500 };
+    expect(readVelocity(mirrored, 50, at(210))(at(180))).toBe(60);
   });
 
   it('is up to 4 times finer far from the track', () => {
@@ -75,9 +75,9 @@ describe('velocity', () => {
   });
 
   it('stays in the useful range and follows the pointer back from outside', () => {
-    const read = readVelocity(track, 140, at(330));
-    expect(read(at(420))).toBe(150);
-    expect(read(at(330))).toBe(140);
+    const read = readVelocity(track, 110, at(240));
+    expect(read(at(330))).toBe(120);
+    expect(read(at(240))).toBe(110);
   });
 });
 

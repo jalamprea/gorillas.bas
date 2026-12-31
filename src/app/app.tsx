@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { GORILLAS, GorillaPortrait, gorillaMessages, isGorillaId } from '../art';
 import { createAudioPlayer, MuteButton } from '../audio';
-import { DEFAULT_POINTS_TO_WIN, type MatchState } from '../core';
+import { CURRENT_RULES, DEFAULT_POINTS_TO_WIN, type MatchState } from '../core';
 import { useMessages } from '../i18n';
 import { InstallButton, UpdateNotice } from '../pwa';
 import {
@@ -88,7 +88,11 @@ export function App() {
   const startMatch = (setup: MatchSetup) => {
     if (!introPlayed) audio.play('intro');
     setIntroPlayed(true);
-    const config = { seed: randomSeed(), pointsToWin: DEFAULT_POINTS_TO_WIN };
+    const config = {
+      seed: randomSeed(),
+      pointsToWin: DEFAULT_POINTS_TO_WIN,
+      rules: CURRENT_RULES,
+    };
     const match = { id: randomId(), setup, record: { version: 1, config, throws: [] } } as const;
     saveOngoingMatch(match);
     setScreen({ name: 'match', match });

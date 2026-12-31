@@ -14,12 +14,12 @@
 
 ## Ranges
 
-| Control  | Drag range | Why                                                                                                                                  |
-| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Angle    | 0 to 180   | In 60 simulated cities, no throw over 99° hit the rival. Half a circle also leaves more pixels per degree                            |
-| Velocity | 30 to 150  | In the same cities, the slowest hit was 49, and every round could be won with 83 or less. A shorter range means more pixels per unit |
+| Control  | Drag range | Why                                                                                                                                         |
+| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Angle    | 0 to 180   | In 60 simulated cities, no throw over 99° hit the rival. Half a circle also leaves more pixels per degree                                   |
+| Velocity | 30 to 120  | In 900 simulated positions of the current cities there was always a winning throw in this range. A shorter range means more pixels per unit |
 
-The fields still accept 0 to 360 and 1 to 360.
+The fields still accept 0 to 360 and 1 to 360. The measurements below used a longer bar, from 30 to 150.
 
 ## Options compared
 
