@@ -26,11 +26,14 @@ interface AimInstrumentProps {
   targets: Readonly<Record<Field, DragTarget>>;
   protractor: RefObject<HTMLDivElement | null>;
   onStep(field: Field, delta: number): void;
+  onEnter(field: Field): void;
+  /** The player starts typing a number: its field has to take the focus. */
+  onType(field: Field): void;
 }
 
 /** A see-through protractor with an arrow to drag, and a power bar. */
 export function AimInstrument(props: AimInstrumentProps) {
-  const { player, previous, targets, protractor, onStep } = props;
+  const { player, previous, targets, protractor, onStep, onEnter, onType } = props;
   const angle = targets.angle.value;
   const velocity = targets.velocity.value;
   const side = player === 0 ? 1 : -1;
@@ -61,6 +64,8 @@ export function AimInstrument(props: AimInstrumentProps) {
         elementRef={protractor}
         handlers={angleDrag}
         onStep={(delta) => onStep('angle', delta)}
+        onEnter={() => onEnter('angle')}
+        onType={() => onType('angle')}
       >
         <Protractor side={side} angle={angle} velocity={velocity} previous={previous?.angle} />
       </Slider>
@@ -70,6 +75,8 @@ export function AimInstrument(props: AimInstrumentProps) {
         elementRef={bar}
         handlers={velocityDrag}
         onStep={(delta) => onStep('velocity', delta)}
+        onEnter={() => onEnter('velocity')}
+        onType={() => onType('velocity')}
       >
         <PowerBar side={side} velocity={velocity} previous={previous?.velocity} />
       </Slider>
@@ -94,10 +101,13 @@ interface SliderProps {
   elementRef: RefObject<HTMLDivElement | null>;
   handlers: ReturnType<typeof useDrag>;
   onStep(delta: number): void;
+  onEnter(): void;
+  onType(): void;
   children: preact.ComponentChildren;
 }
 
-function Slider({ field, value, elementRef, handlers, onStep, children }: SliderProps) {
+function Slider(props: SliderProps) {
+  const { field, value, elementRef, handlers, onStep, onEnter, onType, children } = props;
   const t = useMessages(messages);
   const valid = !Number.isNaN(value);
   return (
@@ -113,6 +123,13 @@ function Slider({ field, value, elementRef, handlers, onStep, children }: Slider
       aria-valuetext={valid ? undefined : t.noValue}
       {...handlers}
       onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          if (!event.repeat) onEnter();
+          return;
+        }
+        // Moving the focus now makes the field receive this same key.
+        if (/^\d$/.test(event.key) && !event.ctrlKey && !event.metaKey) return onType();
         const delta = STEPS[event.key];
         if (delta === undefined) return;
         event.preventDefault();
