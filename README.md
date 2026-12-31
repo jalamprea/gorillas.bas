@@ -1,29 +1,41 @@
 # gorillas.bas
 
-Two gorillas, a city skyline and a lot of explosive bananas. This is a modern, browser-based tribute to the QBasic classic that shipped with MS-DOS in the early nineties.
+Two gorillas, a city skyline and a lot of explosive bananas.
 
-> **Status:** in development. Follow the [open issues](https://github.com/jalamprea/gorillas.bas/issues) to see what comes next.
+![Start screen with the title made of lit windows, one of them blown up by a banana](docs/images/start.png)
+
+If you ever typed an angle and a velocity on a blue screen, watched a banana miss by a mile and said "one more", this is for you. The original came with QBasic in MS-DOS 5, in 1991, and many of us played it before we knew it was also a program we could read.
+
+This is a tribute for today's browsers, with the same gravity, the same treacherous wind and the same surprised sun.
+
+> **Status:** the first version is playable. [Run it locally](#run-it-locally) while the public link is on its way.
 
 ## How it plays
 
 1. Look at the skyline and the wind.
-2. Enter an angle and a velocity.
+2. Set an angle and a velocity. Type them, or drag the arrow.
 3. Throw the banana, learn from the miss and adjust.
 
 The first gorilla to score 3 points wins the match.
 
-## What to expect in the first version
+![A match on a desktop screen. Dotted lines show the previous throws](docs/images/match.png)
 
-| Feature   | Description                                                                         |
-| --------- | ----------------------------------------------------------------------------------- |
-| Solo      | Play against the computer                                                           |
-| 2 players | Take turns on the same device                                                       |
-| Profile   | Pick your gorilla and your name, or keep the random one                             |
-| History   | Date, number of throws and result of every match, saved in your browser             |
-| Languages | English and Spanish                                                                 |
-| Screens   | Desktop and mobile, including a portrait layout that zooms in on the active gorilla |
+## Features
 
-It can be installed from the browser and works offline. Online matches, a leaderboard and more gorillas are planned for [later](https://github.com/jalamprea/gorillas.bas/milestones).
+| Feature      | Description                                                                    |
+| ------------ | ------------------------------------------------------------------------------ |
+| Solo         | Three levels of a computer opponent that learns from its misses                |
+| 2 players    | Take turns on the same device, as we used to                                   |
+| Six gorillas | Choose your look and your name, or keep the random one                         |
+| Tutorial     | Optional, learning with real throws                                            |
+| History      | Date, throws and result of every match, saved in your browser                  |
+| Any screen   | Full screen on desktop. On phones, the whole city above and your gorilla below |
+| Offline      | Install it from the browser and play without a connection                      |
+| Languages    | English and Spanish                                                            |
+
+<img src="docs/images/phone.png" width="320" alt="A match on a phone: the city above, and below a protractor over the active gorilla to aim by dragging" />
+
+Online matches, a leaderboard and more gorillas are planned for [later](https://github.com/jalamprea/gorillas.bas/milestones).
 
 ## Run it locally
 
