@@ -102,15 +102,21 @@ describe('createWindowLights', () => {
 
   it('fades softly in one direction, without jumps', () => {
     const lights = start();
-    const seen = new Map<string, number[]>();
+    const running = new Map<string, number[]>();
+    const complete: number[][] = [];
     run(lights, 30_000, () => {
-      for (const { window, brightness } of lights.fades) {
-        const values = seen.get(key(window)) ?? [];
+      const now = new Map(lights.fades.map((fade) => [key(fade.window), fade.brightness]));
+      for (const [window, values] of running) {
+        if (now.has(window)) continue;
+        complete.push(values);
+        running.delete(window);
+      }
+      for (const [window, brightness] of now) {
+        const values = running.get(window) ?? [];
         if (values.at(-1) !== brightness) values.push(brightness);
-        seen.set(key(window), values);
+        running.set(window, values);
       }
     });
-    const complete = [...seen.values()].filter((values) => values.length > 4);
     expect(complete.length).toBeGreaterThan(5);
     for (const values of complete) {
       const steps = values.slice(1).map((value, i) => value - values[i]!);
@@ -142,12 +148,25 @@ describe('createWindowLights', () => {
     while (lights.fades.length === 0) lights.advance(50);
     const lost = lights.fades[0]!.window;
     lights.use(windows.filter((window) => window !== lost));
-    expect(lights.fades).toEqual([]);
+    expect(lights.fades.some(({ window }) => window === lost)).toBe(false);
     expect(lights.isLit(lost)).toBe(false);
     run(lights, 120_000, () => {
       expect(lights.fades.some(({ window }) => window === lost)).toBe(false);
     });
     expect(lights.isLit(lost)).toBe(false);
+  });
+
+  it('keeps one beat, however many windows change at once', () => {
+    const lights = start();
+    let elapsed = 0;
+    const moments = new Set<number>();
+    for (let i = 0; i < 500; i++) {
+      const wait = lights.msToNextChange();
+      lights.advance(wait);
+      elapsed += wait;
+      moments.add(elapsed % 250);
+    }
+    expect([...moments]).toEqual([0]);
   });
 
   it('says how long nothing will change', () => {

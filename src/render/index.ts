@@ -23,6 +23,8 @@ export type * from './types';
 const MAX_FRAME_MS = 100;
 /** The same for the lights of the windows, which rest between changes. */
 const MAX_LIGHTS_MS = 5000;
+/** The clock of a frame can be this much behind a timer. Waking early would draw twice. */
+const WAKE_MARGIN_MS = 17;
 /** Extra border around the world, so shaking never shows an edge. */
 const SHAKE_MARGIN = 4;
 const REST_SMOOTH_MS = 420;
@@ -303,7 +305,7 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
   function rest(): void {
     lastTime = null;
     if (lights && [...views].some((view) => view.visible)) {
-      wake = setTimeout(invalidate, Math.ceil(lights.control.msToNextChange()));
+      wake = setTimeout(invalidate, lights.control.msToNextChange() + WAKE_MARGIN_MS);
     }
   }
 
