@@ -1,0 +1,265 @@
+/* Compound selectors win over the base classes of theme.css, which loads later. */
+.throw-controls {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.throw-controls > .visually-hidden {
+  bottom: 0;
+}
+
+.panel.throw-controls__panel {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  outline: 0;
+  box-shadow: none;
+}
+
+.throw-controls__main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.throw-controls__field {
+  flex: 1 1 0;
+  min-width: 152px;
+}
+
+.throw-controls__caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  height: 22px;
+  white-space: nowrap;
+}
+
+.throw-controls__stepper {
+  display: flex;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.throw-controls__stepper > .button {
+  flex: none;
+  width: var(--tap);
+  padding: 0;
+  border: 2px solid;
+  border-color: var(--panel-light) var(--panel-dark) var(--panel-dark) var(--panel-light);
+  box-shadow: none;
+  font-size: 32px;
+  touch-action: none;
+}
+
+.throw-controls__stepper > .button:focus-visible {
+  outline-offset: -5px;
+}
+
+.throw-controls__stepper > .button:active:not(:disabled) {
+  translate: none;
+  border-color: var(--panel-dark) var(--panel-light) var(--panel-light) var(--panel-dark);
+}
+
+.throw-controls__stepper > .field {
+  flex: 1;
+  width: 0;
+  padding: 0 2px;
+  font-size: 34px;
+  text-align: center;
+  caret-color: var(--yellow);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.throw-controls__stepper > .field:focus {
+  position: relative;
+  outline: 3px solid var(--yellow);
+  outline-offset: -3px;
+}
+
+.throw-controls__stepper > .field::selection {
+  background: var(--panel-light);
+  color: var(--ide-blue);
+}
+
+.throw-controls__stepper > .field[aria-invalid="true"] {
+  background: var(--danger);
+}
+
+.throw-controls__stepper > .field:disabled {
+  color: var(--panel);
+}
+
+.throw-controls__message {
+  order: 1;
+  flex: 1 0 100%;
+  min-height: 60px;
+  font-size: 20px;
+  line-height: 20px;
+  text-wrap: balance;
+}
+
+.throw-controls__error {
+  width: fit-content;
+  padding: 0 6px;
+  background: var(--danger);
+  color: var(--text);
+}
+
+.throw-controls__dial {
+  order: 1;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  background: var(--ide-blue);
+  shape-rendering: crispEdges;
+}
+
+.throw-controls__dial-ticks {
+  fill: var(--cyan);
+}
+
+.throw-controls__dial-origin {
+  fill: var(--text);
+}
+
+.throw-controls__dial-dot {
+  fill: var(--banana);
+}
+
+.button.throw-controls__throw {
+  order: 1;
+  flex: 1;
+  min-height: 60px;
+  margin: 0 4px 4px 0;
+  font-size: 36px;
+}
+
+.button.throw-controls__throw:disabled {
+  background: var(--panel);
+}
+
+.throw-controls--player-1 .throw-controls__dial {
+  order: 2;
+}
+
+.throw-controls__keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.4fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* Fourth column. The other digits fill the rest in order. */
+.throw-controls__key--delete {
+  grid-area: 1 / 4;
+}
+
+.throw-controls__key--zero {
+  grid-area: 2 / 4;
+}
+
+.throw-controls__key--enter {
+  grid-area: 3 / 4;
+}
+
+.button.throw-controls__key {
+  padding: 0;
+  background: var(--panel-light);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 30px;
+}
+
+.button.throw-controls__key--delete {
+  background: var(--panel);
+  font-size: 24px;
+}
+
+.button.throw-controls__key--enter {
+  background: var(--banana);
+}
+
+/* Portrait: with the keypad open, its last key throws. */
+@container (width < 640px) {
+  .throw-controls__panel--keypad .throw-controls__dial,
+  .throw-controls__panel--keypad .throw-controls__throw {
+    display: none;
+  }
+
+  .throw-controls__panel--keypad .throw-controls__message {
+    min-height: 40px;
+  }
+}
+
+/* Bar: the panel hugs the side of its player and messages grow towards the center. */
+@container (width >= 640px) {
+  .panel.throw-controls__panel {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .panel.throw-controls__panel--keypad {
+    width: min(100%, 900px);
+  }
+
+  .throw-controls--player-1 .panel.throw-controls__panel {
+    margin-left: auto;
+  }
+
+  .throw-controls__main {
+    align-items: end;
+    gap: 12px;
+  }
+
+  .throw-controls--player-1 .throw-controls__main {
+    justify-content: end;
+  }
+
+  .throw-controls__field {
+    flex: 0 0 168px;
+  }
+
+  .throw-controls__dial {
+    order: 0;
+    width: 70px;
+    height: 70px;
+  }
+
+  .button.throw-controls__throw {
+    order: 0;
+    flex: 0 0 120px;
+    min-height: 66px;
+  }
+
+  .throw-controls__message {
+    flex: 1 1 200px;
+    align-self: center;
+    max-width: 420px;
+    min-height: 0;
+  }
+
+  .throw-controls__message:empty {
+    display: none;
+  }
+
+  .throw-controls--player-1 .throw-controls__message {
+    order: -1;
+  }
+
+  .throw-controls__keypad {
+    grid-template-columns: repeat(12, 1fr);
+    gap: 4px;
+  }
+
+  .throw-controls__key {
+    grid-area: auto;
+  }
+
+  .button.throw-controls__key--enter,
+  .button.throw-controls__key--delete {
+    font-size: 20px;
+  }
+}

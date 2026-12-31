@@ -1,0 +1,97 @@
+/* Like the menu bar of the editor: the active player is the selected item. */
+.hud {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: 48px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.hud__player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.hud__wind ~ .hud__player {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.hud__player--active {
+  background: var(--ink);
+  color: var(--text);
+}
+
+.hud__identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.hud__name {
+  display: block;
+  overflow: hidden;
+  height: 24px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud__status {
+  display: block;
+  height: 18px;
+  color: var(--yellow);
+  font-size: 18px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.hud__status::before {
+  display: inline-block;
+  width: 7px;
+  height: 11px;
+  margin-right: 6px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
+}
+
+.hud__score {
+  flex: none;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.hud__score small {
+  font-size: 20px;
+}
+
+.hud__wind {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 84px;
+  padding: 0 8px;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+.hud__wind-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 24px;
+  line-height: 22px;
+}
+
+.hud__arrow {
+  fill: var(--ide-blue);
+  shape-rendering: crispEdges;
+}
+
+.hud__arrow--left {
+  scale: -1 1;
+}
