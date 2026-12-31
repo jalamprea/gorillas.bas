@@ -216,7 +216,10 @@ function Protractor({ side, angle, velocity, previous }: ProtractorProps) {
   );
 }
 
-const VELOCITIES = Array.from({ length: 13 }, (_, i) => DRAG_RANGE.velocity.min + i * 10);
+const VELOCITIES = Array.from(
+  { length: (DRAG_RANGE.velocity.max - DRAG_RANGE.velocity.min) / 10 + 1 },
+  (_, i) => DRAG_RANGE.velocity.min + i * 10,
+);
 
 interface PowerBarProps {
   side: number;

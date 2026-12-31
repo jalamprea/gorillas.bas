@@ -27,11 +27,18 @@ export function parseRecord(value: unknown): MatchRecord | null {
   if (!isData(value) || value.version !== 1) return null;
   const { config, throws } = value;
   if (!isData(config) || !isCount(config.seed) || !isCount(config.pointsToWin)) return null;
+  const { rules } = config;
+  if (rules !== undefined && rules !== 1 && rules !== 2) return null;
   if (!Array.isArray(throws)) return null;
   if (!throws.every((shot) => isData(shot) && isValidThrow(shot as unknown as Throw))) return null;
   return {
     version: 1,
-    config: { seed: config.seed, pointsToWin: config.pointsToWin },
+    config: {
+      seed: config.seed,
+      pointsToWin: config.pointsToWin,
+      // Older matches have none, and stay that way.
+      ...(rules && { rules }),
+    },
     throws: throws.map(({ angle, velocity }: Throw) => ({ angle, velocity })),
   };
 }

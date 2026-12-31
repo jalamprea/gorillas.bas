@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { createMatch, type MatchState, playThrow, simulateFlight, type Throw } from '../src/core';
+import {
+  CURRENT_RULES,
+  createMatch,
+  type MatchState,
+  playThrow,
+  simulateFlight,
+  type Throw,
+} from '../src/core';
 import { chooseCpuThrow } from '../src/players/cpu';
 
 const SEED = 2026;
@@ -57,7 +64,7 @@ test('a new player wins a match against the computer and finds it in the history
   await page.getByText('Easy').click();
   await page.getByRole('button', { name: /play solo/i }).click();
 
-  let state = createMatch({ seed: SEED, pointsToWin: 3 });
+  let state = createMatch({ seed: SEED, pointsToWin: 3, rules: CURRENT_RULES });
   let throws = 0;
   while (state.winner === null) {
     if (state.turn === 0) {
@@ -91,7 +98,7 @@ test('two players take turns on the same device', async ({ page }) => {
     .first()
     .click();
 
-  let state = createMatch({ seed: SEED, pointsToWin: 3 });
+  let state = createMatch({ seed: SEED, pointsToWin: 3, rules: CURRENT_RULES });
   for (const expected of [
     [1, 0],
     [1, 1],

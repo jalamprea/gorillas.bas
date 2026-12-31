@@ -136,9 +136,9 @@ describe('dragging', () => {
     setup({ player: 1 });
     pointer(slider('Angle'), 'pointerDown', polar(150));
     expect(field('Angle').value).toBe('30');
-    // 320 pixels for 30 to 150, growing to the left.
+    // 320 pixels for 30 to 120, growing to the left.
     pointer(slider('Velocity'), 'pointerDown', { clientX: 180, clientY: 17 });
-    expect(field('Velocity').value).toBe('90');
+    expect(field('Velocity').value).toBe('75');
   });
 
   it('starts from the dial and moves the arrow in the same gesture', () => {

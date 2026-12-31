@@ -41,8 +41,23 @@ describe('ongoing match', () => {
     expect(loadOngoingMatch()).toBeNull();
   });
 
+  it.each([undefined, 1, 2] as const)('continues with the rules it started with (%s)', (rules) => {
+    const config = { ...match.record.config, ...(rules && { rules }) };
+    const saved = { ...match, record: { ...match.record, config } };
+    saveOngoingMatch(saved);
+    expect(loadOngoingMatch()).toEqual(saved);
+  });
+
   it.each([
     ['nothing', null],
+    [
+      'unknown rules',
+      {
+        version: 1,
+        ...match,
+        record: { ...match.record, config: { ...match.record.config, rules: 9 } },
+      },
+    ],
     ['text that is not data', 'oops'],
     ['another version', { version: 2, ...match }],
     ['no id', { version: 1, ...match, id: '' }],

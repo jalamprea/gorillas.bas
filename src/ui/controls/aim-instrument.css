@@ -8,7 +8,7 @@
   left: 0;
   right: 0;
   /* `--aim-room` is the height of the scene behind. The rest is for the large numbers on top. */
-  width: min(100% - 12px, 460px, (var(--aim-room, 100dvh - 168px) - 24px) * 1.45);
+  width: calc(min(100% - 12px, 460px, (var(--aim-room, 100dvh - 168px) - 24px) * 1.45) - 20px);
   margin: 0 auto;
 }
 
