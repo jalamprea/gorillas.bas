@@ -16,3 +16,8 @@ coverage/
 .atl/
 .DS_Store
 *.log
+
+# Local working notes
+odd/
+test-results/
+playwright-report/

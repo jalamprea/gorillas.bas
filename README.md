@@ -2,7 +2,7 @@
 
 Two gorillas, a city skyline and a lot of explosive bananas. This is a modern, browser-based tribute to the QBasic classic that shipped with MS-DOS in the early nineties.
 
-> **Status:** planning. There is nothing to play yet. Follow the [open issues](https://github.com/jalamprea/gorillas.bas/issues) to see what comes next.
+> **Status:** in development. Follow the [open issues](https://github.com/jalamprea/gorillas.bas/issues) to see what comes next.
 
 ## How it plays
 
@@ -14,22 +14,43 @@ The first gorilla to score 3 points wins the match.
 
 ## What to expect in the first version
 
-| Feature | Description |
-|---------|-------------|
-| Solo | Play against the computer |
-| 2 players | Take turns on the same device |
-| Profile | Pick your gorilla and your name, or keep the random one |
-| History | Date, number of throws and result of every match, saved in your browser |
-| Languages | English and Spanish |
-| Screens | Desktop and mobile, including a portrait layout that zooms in on the active gorilla |
+| Feature   | Description                                                                         |
+| --------- | ----------------------------------------------------------------------------------- |
+| Solo      | Play against the computer                                                           |
+| 2 players | Take turns on the same device                                                       |
+| Profile   | Pick your gorilla and your name, or keep the random one                             |
+| History   | Date, number of throws and result of every match, saved in your browser             |
+| Languages | English and Spanish                                                                 |
+| Screens   | Desktop and mobile, including a portrait layout that zooms in on the active gorilla |
 
 Online matches, a leaderboard, an installable app and more gorillas are planned for [later](https://github.com/jalamprea/gorillas.bas/milestones).
+
+## Run it locally
+
+Requires Node.js 22 or later.
+
+```bash
+npm install
+npm run dev      # start the development server
+npm run check    # types, lint, tests and production build
+```
+
+`npm run format` fixes formatting. The production files are written to `dist/`.
 
 ## Technical direction
 
 - **Stack:** TypeScript, Vite, Canvas 2D for the scene and Preact for menus and controls.
 - **Hosting:** static assets on Cloudflare Workers.
 - **Design:** rules and physics are independent from the screen. A match can be reproduced from its seed and its throws, which is what will make online play and verified results possible.
+
+| Folder                               | Responsibility                                           |
+| ------------------------------------ | -------------------------------------------------------- |
+| `src/core`                           | Rules and physics. Never imports anything outside itself |
+| `src/players`                        | Who decides each throw: a person or the computer         |
+| `src/render`, `src/art`, `src/audio` | How the match looks and sounds                           |
+| `src/ui`, `src/i18n`                 | Menus, controls and languages                            |
+| `src/storage`                        | Data saved in the browser                                |
+| `src/app`                            | Connects everything                                      |
 
 ## Credits and legal
 
