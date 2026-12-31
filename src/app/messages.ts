@@ -13,6 +13,10 @@ export const appMessages = defineMessages({
     leaveHelp: 'It will not be saved in your history.',
     leaveConfirm: 'Leave',
     leaveCancel: 'Keep playing',
+    outcome_opponent: '{name} hit {rival}.',
+    outcome_self: '{name} got hit by their own banana.',
+    outcome_building: 'The banana hit a building.',
+    outcome_nothing: 'The banana left the city.',
     sceneLabel: 'City with two gorillas on the rooftops',
   },
   es: {
@@ -27,6 +31,10 @@ export const appMessages = defineMessages({
     leaveHelp: 'No se guardará en tu historial.',
     leaveConfirm: 'Salir',
     leaveCancel: 'Seguir jugando',
+    outcome_opponent: '{name} le dio a {rival}.',
+    outcome_self: '{name} se dio con su propia banana.',
+    outcome_building: 'La banana chocó con un edificio.',
+    outcome_nothing: 'La banana salió de la ciudad.',
     sceneLabel: 'Ciudad con dos gorilas en las azoteas',
   },
 });

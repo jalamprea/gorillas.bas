@@ -163,7 +163,7 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .start {
     --portrait: 96px;
-    grid-template: auto 1fr / 1fr auto;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
   }
 
   .start__title {

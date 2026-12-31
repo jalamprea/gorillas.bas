@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { language } from '../i18n';
 import { cleanName, limitName, NAME_LIMIT } from './name';
-import { createDefaultProfile, loadProfile, profile, saveProfile } from './profile';
+import { createDefaultProfile, loadProfile, profile, saveProfile, watchProfile } from './profile';
 import { randomName } from './random-name';
 
 const KEY = 'gorillas:profile';
@@ -105,5 +105,24 @@ describe('profile', () => {
     fillStorage();
     expect(saveProfile(saved)).toBe(false);
     expect(loadProfile()).toEqual(saved);
+  });
+});
+
+describe('profile shared with other tabs and versions', () => {
+  it('follows the changes of another tab', () => {
+    saveProfile(saved);
+    watchProfile();
+    localStorage.setItem(KEY, JSON.stringify({ ...saved, name: 'Eva' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+    expect(profile.value?.name).toBe('Eva');
+  });
+
+  it('does not replace the profile of a newer version of the game', () => {
+    const newer = JSON.stringify({ version: 2, name: 'Ana', gorilla: { id: 'rusty' } });
+    localStorage.setItem(KEY, newer);
+    expect(loadProfile()).toBeNull();
+    expect(saveProfile(createDefaultProfile())).toBe(false);
+    expect(profile.value).not.toBeNull();
+    expect(localStorage.getItem(KEY)).toBe(newer);
   });
 });

@@ -51,9 +51,9 @@ export function paintFrame(
   ctx.drawImage(layers.city, 0, 0);
 
   frame.guides.forEach((dots, player) => {
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = 0.7;
     ctx.fillStyle = GUIDE_COLORS[player]!;
-    for (const { x, y } of dots) ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+    for (const { x, y } of dots) ctx.fillRect(Math.floor(x), Math.floor(y), 2, 2);
   });
   ctx.globalAlpha = 1;
 

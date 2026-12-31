@@ -15,6 +15,8 @@ import {
   loadProfile,
   profile,
   saveProfile,
+  watchHistory,
+  watchProfile,
 } from '../storage';
 import { TutorialScreen } from '../tutorial';
 import { HistoryScreen } from '../ui/history';
@@ -25,10 +27,11 @@ import { FullscreenButton } from './fullscreen';
 import { MatchScreen } from './match-screen';
 import { randomId, randomSeed } from './random';
 import type { MatchSetup } from './types';
+import { useDoubleClickGuard } from './use-double-click-guard';
 import './app.css';
 
 type Screen =
-  | { readonly name: 'start' }
+  | { readonly name: 'start'; readonly returning?: boolean }
   | { readonly name: 'history' }
   | { readonly name: 'tutorial'; readonly setup: MatchSetup }
   | {
@@ -50,6 +53,8 @@ const audio = createAudioPlayer();
 export function initApp(): void {
   if (!loadProfile()) saveProfile(createDefaultProfile());
   loadHistory();
+  watchProfile();
+  watchHistory();
 }
 
 const renderPortrait = (id: string, size: number) => <GorillaPortrait id={id} size={size} />;
@@ -71,8 +76,9 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'start' });
   const [introPlayed, setIntroPlayed] = useState(false);
   useAudioUnlock();
+  useDoubleClickGuard(screen);
 
-  const goHome = () => setScreen({ name: 'start' });
+  const goHome = () => setScreen({ name: 'start', returning: true });
 
   const startMatch = (setup: MatchSetup) => {
     if (!introPlayed) audio.play('intro');
@@ -90,6 +96,7 @@ export function App() {
       return (
         <>
           <StartScreen
+            returning={screen.returning ?? false}
             profile={profile.value ?? createDefaultProfile()}
             gorillas={GORILLAS.map(({ id }) => ({ id, name: isGorillaId(id) ? names[id] : id }))}
             renderPortrait={renderPortrait}
