@@ -50,7 +50,7 @@ npm run check    # types, lint, tests and production build
 | `src/render`, `src/art`, `src/audio` | How the match looks and sounds                           |
 | `src/ui`, `src/i18n`                 | Menus, controls and languages                            |
 | `src/storage`                        | Data saved in the browser                                |
-| `src/tutorial` | Optional guided practice |
+| `src/tutorial`                       | Optional guided practice                                 |
 | `src/app`                            | Connects everything                                      |
 
 ## Credits and legal
