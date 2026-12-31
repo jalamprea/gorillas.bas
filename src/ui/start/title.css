@@ -1,0 +1,174 @@
+.title {
+  --block: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  /* As wide as the first word: the extension goes below it. */
+  width: calc(42 * var(--block));
+  column-gap: var(--block);
+}
+
+.title__letters {
+  width: calc(var(--columns) * var(--block));
+  height: calc(var(--rows) * var(--block));
+  overflow: visible;
+  shape-rendering: crispEdges;
+}
+
+/* On its own line, away from the tail of the g. */
+.title__letters + .title__letters {
+  margin-left: auto;
+}
+
+.title__walls,
+.title__rubble {
+  fill: var(--banana);
+}
+
+.title__depth path {
+  fill: #7a1f2b;
+}
+
+.title__windows {
+  fill: #e58a1f;
+}
+
+.title__scorch {
+  fill: #e0301e;
+}
+
+/* Without motion only the crater is left. */
+.title__rubble,
+.title__blast,
+.title__flight {
+  visibility: hidden;
+}
+
+.title__blast--outer {
+  fill: #ff7a1a;
+}
+
+.title__blast--inner {
+  fill: var(--text);
+}
+
+.title__banana {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+
+@media (max-width: 351px) {
+  .title {
+    --block: 7px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 740px) {
+  .title {
+    --block: 6px;
+  }
+}
+
+@media (min-width: 600px) and (min-height: 521px) {
+  .title {
+    --block: 12px;
+  }
+}
+
+@media (min-width: 1120px) and (min-height: 521px) {
+  .title {
+    --block: 16px;
+    width: auto;
+  }
+}
+
+@media (min-width: 1500px) and (min-height: 900px) {
+  .title {
+    --block: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title {
+    --flight: 1.1s;
+    --start: 0.35s;
+    --impact: calc(var(--start) + var(--flight));
+  }
+
+  .title__rubble {
+    animation: title-show var(--impact) step-end;
+  }
+
+  .title__scorch {
+    animation: title-hide var(--impact) step-end;
+  }
+
+  .title__flight {
+    animation:
+      title-show var(--flight) var(--start) step-end,
+      title-flight var(--flight) var(--start) linear;
+  }
+
+  .title__arc {
+    animation: title-arc var(--flight) var(--start);
+  }
+
+  .title__banana {
+    animation: title-spin 0.4s steps(8) infinite;
+    animation-iteration-count: 4;
+  }
+
+  .title__blast {
+    animation:
+      title-show 0.5s var(--impact) step-end,
+      title-blast 0.5s var(--impact) steps(6);
+  }
+}
+
+@keyframes title-show {
+  from {
+    visibility: visible;
+  }
+}
+
+@keyframes title-hide {
+  from {
+    visibility: hidden;
+  }
+}
+
+@keyframes title-flight {
+  from {
+    transform: translateX(-130px);
+  }
+}
+
+@keyframes title-arc {
+  from {
+    transform: translateY(40px);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  60% {
+    transform: translateY(-40px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+}
+
+@keyframes title-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes title-blast {
+  from {
+    transform: scale(0.1);
+  }
+  60% {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0);
+  }
+}

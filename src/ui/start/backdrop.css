@@ -1,0 +1,51 @@
+/* Hard bands instead of a gradient, as if the screen had few colors. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 31% 52%, #9fb0ff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 47% 9%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 63% 40%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 78% 14%, #9fb0ff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 91% 46%, #fff 0 1.5px, transparent 2px),
+    linear-gradient(
+      #070a24 0 22%,
+      var(--night) 22% 42%,
+      #101655 42% 58%,
+      #141a7a 58% 72%,
+      #2a1f96 72% 84%,
+      #5a2a9c 84%
+    );
+  background-size:
+    260px 220px,
+    310px 260px,
+    230px 300px,
+    340px 240px,
+    290px 330px,
+    370px 280px,
+    auto;
+}
+
+.backdrop__city {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 78%;
+  shape-rendering: crispEdges;
+}
+
+.backdrop__far {
+  fill: #161c5e;
+}
+
+.backdrop__near {
+  fill: #060817;
+  stroke: #161c5e;
+}
+
+.backdrop__lights {
+  fill: #c99a2e;
+}
