@@ -55,10 +55,28 @@
 }
 
 .start__panel {
+  position: relative;
   align-self: end;
   justify-self: center;
   width: min(100% - 24px, 480px);
   margin-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+/* In the corner of the dialog, because a narrow menu bar has no room for one more item. */
+.start__help {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.start__help:focus-visible {
+  outline-offset: -5px;
 }
 
 .start__columns,
@@ -170,6 +188,10 @@
     padding: 0;
     background: none;
     font-size: inherit;
+  }
+
+  .start__help {
+    right: env(safe-area-inset-right);
   }
 
   .start__columns,
