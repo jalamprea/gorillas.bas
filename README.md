@@ -35,7 +35,7 @@ npm run dev      # start the development server
 npm run check    # types, lint, tests and production build
 ```
 
-`npm run format` fixes formatting. The production files are written to `dist/`.
+`npm run format` fixes formatting. The production files are written to `dist/`. See [how to deploy](docs/deploy.md).
 
 ## Technical direction
 
