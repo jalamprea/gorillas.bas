@@ -3,11 +3,12 @@
   --sheet: rgb(0 0 120 / 50%);
 
   position: absolute;
-  bottom: calc(100% + 6px);
+  /* `--aim-lift` leaves room for anything between the scene and the controls. */
+  bottom: calc(100% + 6px + var(--aim-lift, 0px));
   left: 0;
   right: 0;
-  /* Never taller than the scene of a phone in landscape. */
-  width: min(100% - 12px, 460px, (100dvh - 168px) * 1.5);
+  /* `--aim-room` is the height of the scene behind. The rest is for the large numbers on top. */
+  width: min(100% - 12px, 460px, (var(--aim-room, 100dvh - 168px) - 24px) * 1.45);
   margin: 0 auto;
 }
 

@@ -82,3 +82,28 @@ test('dragging the dial changes the angle without throwing', async ({ page }) =>
   await expect(angle).not.toHaveValue('45');
   await expect(page.getByRole('button', { name: 'Throw', exact: true })).toBeEnabled();
 });
+
+test('the arrow is ready from the start and stays inside the scene', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 667, height: 375 });
+  await page.getByRole('button', { name: /play solo/i }).click();
+  await expect(page.getByRole('slider', { name: 'Angle' })).toBeVisible();
+  const top = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => element.getBoundingClientRect().top);
+  expect(await top('.aim-instrument__readout')).toBeGreaterThan(await top('.match__view'));
+});
+
+test('a number can be typed as soon as the turn starts', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones use the on-screen keypad');
+  await page.getByRole('button', { name: /play solo/i }).click();
+  await expect(page.getByRole('slider', { name: 'Angle' })).toBeFocused();
+  await page.keyboard.type('62');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('74');
+  await expect(page.getByRole('textbox', { name: 'Angle' })).toHaveValue('62');
+  await expect(page.getByRole('textbox', { name: 'Velocity' })).toHaveValue('74');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Throwing', { exact: true })).toBeVisible();
+});

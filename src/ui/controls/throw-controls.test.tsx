@@ -162,11 +162,11 @@ describe('stepping', () => {
 });
 
 describe('focus', () => {
-  it('goes to the angle when a turn starts with a fine pointer', () => {
+  it('goes to the arrow when a turn starts with a fine pointer', () => {
     const update = setup({ disabled: true });
     expect(document.activeElement).toBe(document.body);
     update({ disabled: false });
-    expect(document.activeElement).toBe(field('Angle'));
+    expect(document.activeElement).toBe(screen.getByRole('slider', { name: 'Angle' }));
   });
 
   it('is left alone on touch devices', () => {

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { sceneArt } from '../art';
 import { MuteButton } from '../audio';
 import type { AudioPlayer } from '../audio/types';
@@ -77,12 +77,28 @@ interface MatchLayoutProps {
   readonly children: ComponentChildren;
 }
 
+/** On phones the zoom may be low, but the aiming instrument can also cover some of the city. */
+const MIN_PORTRAIT_ROOM = 220;
+
 /** Top bar, scene views and whatever goes below them. */
 export function MatchLayout({ renderer, audio, leave, hud, children }: MatchLayoutProps) {
   const t = useMessages(appMessages);
   const portrait = useMediaQuery('(orientation: portrait)');
+  const root = useRef<HTMLElement>(null);
+
+  // Space for the aiming instrument: the view right above the controls.
+  useLayoutEffect(() => {
+    const view = [...root.current!.querySelectorAll<HTMLElement>('.match__view')].at(-1)!;
+    const observer = new ResizeObserver(() => {
+      const room = Math.max(view.clientHeight, portrait ? MIN_PORTRAIT_ROOM : 0);
+      root.current?.style.setProperty('--aim-room', `${room}px`);
+    });
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [portrait]);
+
   return (
-    <main class={`match ${portrait ? 'match--portrait' : 'match--landscape'}`}>
+    <main ref={root} class={`match ${portrait ? 'match--portrait' : 'match--landscape'}`}>
       <header class="match__top">
         {leave}
         <div class="match__hud">{hud}</div>

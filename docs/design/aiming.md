@@ -1,10 +1,11 @@
 # Aiming by dragging
 
-**Decision:** a see-through protractor with an arrow for the angle, and a separate power bar for the velocity. It is optional: the numeric fields, steppers and keypad work as before, and only the Throw button throws. Covers issues #16 and #17.
+**Decision:** a see-through protractor with an arrow for the angle, and a separate power bar for the velocity. It is open from the start and can be closed: the numeric fields, steppers and keypad work as before, and only the Throw button throws. Covers issues #16 and #17.
 
 ## How it works
 
-- A tap on the dial opens the instrument over the scene, on the side of its player. Dragging from the dial opens it and moves the arrow in one gesture.
+- The instrument floats over the scene, on the side of its player, and takes the size of the space behind it. The button next to Throw closes it and opens it again. It stays closed for the player who closed it until the match ends.
+- With a keyboard, the arrow has the focus when a turn starts. Typing a number continues in its field, and Enter goes on to the velocity and then throws.
 - **Farther is finer.** The arrow points at the pointer, so a degree takes more pixels away from the center. The bar moves up to 4 times slower when the pointer is far above or below it.
 - Values snap to whole numbers. On release, the value that was being held wins over the last small movement of the finger.
 - The value is shown in large type in the corner that the hand does not cover. A white mark shows the previous throw.

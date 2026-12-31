@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { createMatchRenderer, MatchLayout } from '../app/match-screen';
 import type { MatchSetup } from '../app/types';
 import type { AudioPlayer } from '../audio/types';
@@ -30,6 +30,19 @@ export function TutorialScreen({ setup, audio, onPlay, onLeave }: TutorialScreen
   const [announcement, setAnnouncement] = useState('');
   const announcedStep = useRef<PracticeStep | null>(null);
   const playButton = useRef<HTMLButtonElement>(null);
+  const below = useRef<HTMLDivElement>(null);
+
+  // On phones the text is above the controls: the aiming instrument floats over the scene, not
+  // over the text.
+  useLayoutEffect(() => {
+    const element = below.current!;
+    const observer = new ResizeObserver(() => {
+      const controls = element.querySelector<HTMLElement>('.throw-controls');
+      element.style.setProperty('--aim-lift', `${controls?.offsetTop ?? 0}px`);
+    });
+    for (const child of [element, ...element.children]) observer.observe(child);
+    return () => observer.disconnect();
+  }, []);
 
   const { practice, flying } = view;
   const { step, state, feedback, previousThrow } = practice;
@@ -99,7 +112,7 @@ export function TutorialScreen({ setup, audio, onPlay, onLeave }: TutorialScreen
         />
       }
     >
-      <div class="match__controls tutorial__below">
+      <div ref={below} class="match__controls tutorial__below">
         <section class="tutorial__coach" aria-labelledby="tutorial-heading">
           <div class="tutorial__progress">
             <h1 class="tutorial__heading" id="tutorial-heading">

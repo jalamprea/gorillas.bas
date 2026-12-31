@@ -40,20 +40,22 @@ export function ThrowControls(props: ThrowControlsProps) {
   const [drafts, setDrafts] = useState<readonly [Draft, Draft]>([START_DRAFT, START_DRAFT]);
   const [active, setActive] = useState<Field | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  // Whoever aims with the instrument finds it open again on their next turn.
-  const [instruments, setInstruments] = useState<readonly [boolean, boolean]>([false, false]);
+  // Open from the start. Whoever closes it finds it closed on their next turn.
+  const [instruments, setInstruments] = useState<readonly [boolean, boolean]>([true, true]);
   const protractor = useRef<HTMLDivElement>(null);
   const hintDismissed = useRef(false);
   const angleInput = useRef<HTMLInputElement>(null);
   const velocityInput = useRef<HTMLInputElement>(null);
   const inputs = { angle: angleInput, velocity: velocityInput };
   const draft = drafts[player];
-  const aiming = instruments[player] && !disabled;
+  const keypadField = touch && !disabled ? active : null;
+  // The keypad needs the same space, and gives it back when it closes.
+  const aiming = instruments[player] && !disabled && !keypadField;
 
   useEffect(() => {
     if (disabled) setActive(null);
     else if (!touch && !document.activeElement?.closest('dialog, [role="dialog"]')) {
-      angleInput.current?.focus({ preventScroll: true });
+      (protractor.current ?? angleInput.current)?.focus({ preventScroll: true });
     }
   }, [player, disabled, touch]);
 
@@ -89,6 +91,8 @@ export function ThrowControls(props: ThrowControlsProps) {
     setInstruments(([left, right]) => (player === 0 ? [open, right] : [left, open]));
     // Both need the space over the controls.
     if (open && touch) for (const field of FIELDS) inputs[field].current?.blur();
+    // The instrument may take the focus away with it.
+    if (!open && !touch) angleInput.current?.focus({ preventScroll: true });
   };
 
   const dragTarget = (field: Field): DragTarget => {
@@ -172,7 +176,6 @@ export function ThrowControls(props: ThrowControlsProps) {
   // There is room for one message: the one of the active field goes first.
   const shownError =
     active && draft[active].problem ? active : FIELDS.find((field) => draft[field].problem);
-  const keypadField = touch && !disabled ? active : null;
 
   return (
     <form
@@ -225,7 +228,6 @@ export function ThrowControls(props: ThrowControlsProps) {
               onFocus={() => {
                 setActive(field);
                 if (!touch) return;
-                openInstrument(false);
                 // The keypad moves the field, so the click of this tap may land outside it.
                 dismissHint();
               }}
@@ -267,6 +269,8 @@ export function ThrowControls(props: ThrowControlsProps) {
               targets={targets}
               protractor={protractor}
               onStep={stepSilently}
+              onEnter={advance}
+              onType={(field) => inputs[field].current?.focus()}
             />
           )}
           <button type="submit" class="button button--primary throw-controls__throw">

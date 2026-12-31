@@ -25,7 +25,7 @@ const field = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { 
 const slider = (name: string) => screen.getByRole('slider', { name });
 const dial = () => screen.getByRole('button', { name: 'Aim by dragging' });
 const isOpen = () => screen.queryAllByRole('slider').length > 0;
-const openInstrument = () => fireEvent.click(dial(), { detail: 1 });
+const toggle = () => fireEvent.click(dial(), { detail: 1 });
 
 // The instrument is drawn at 1 pixel per unit, with its top left corner at 0, 0.
 const CENTER = { x: 180, y: 176 };
@@ -60,37 +60,45 @@ afterEach(() => {
 });
 
 describe('opening', () => {
-  it('the dial opens and closes it, and Escape closes it', () => {
-    setup();
-    expect(isOpen()).toBe(false);
-    openInstrument();
+  it('is open from the start for both players', () => {
+    const update = setup();
     expect(isOpen()).toBe(true);
     expect(dial().getAttribute('aria-expanded')).toBe('true');
-    openInstrument();
+    update({ player: 1 });
+    expect(isOpen()).toBe(true);
+  });
+
+  it('the dial closes and opens it, and Escape closes it', () => {
+    setup();
+    toggle();
     expect(isOpen()).toBe(false);
-    openInstrument();
+    expect(document.activeElement).toBe(field('Angle'));
+    toggle();
+    expect(isOpen()).toBe(true);
     fireEvent.keyDown(slider('Angle'), { key: 'Escape' });
     expect(isOpen()).toBe(false);
   });
 
-  it('hides while the banana flies and comes back only for the player who opened it', () => {
+  it('hides while the banana flies and stays closed only for the player who closed it', () => {
     const update = setup();
-    openInstrument();
-    update({ disabled: true });
+    toggle();
+    update({ disabled: true, player: 1 });
     expect(isOpen()).toBe(false);
     update({ player: 1 });
-    expect(isOpen()).toBe(false);
-    update({ player: 0 });
     expect(isOpen()).toBe(true);
+    update({ player: 0 });
+    expect(isOpen()).toBe(false);
   });
 
-  it('gives its place to the keypad', () => {
+  it('lends its place to the keypad and comes back', () => {
     setup({ coarsePointer: true });
-    openInstrument();
     act(() => field('Angle').focus());
     expect(screen.getByRole('group', { name: 'Keypad' })).toBeTruthy();
     expect(isOpen()).toBe(false);
-    openInstrument();
+    act(() => field('Angle').blur());
+    expect(isOpen()).toBe(true);
+    act(() => field('Angle').focus());
+    toggle();
     expect(screen.queryByRole('group', { name: 'Keypad' })).toBeNull();
     expect(isOpen()).toBe(true);
   });
@@ -99,7 +107,6 @@ describe('opening', () => {
 describe('dragging', () => {
   it('sets the angle in its field and never throws', () => {
     setup();
-    openInstrument();
     const angle = slider('Angle');
     pointer(angle, 'pointerDown', polar(70));
     expect(field('Angle').value).toBe('70');
@@ -115,7 +122,7 @@ describe('dragging', () => {
 
   it('leaves the focus in the field, so typing goes on', () => {
     setup();
-    openInstrument();
+    field('Angle').focus();
     const canMoveFocus = fireEvent.mouseDown(slider('Velocity'));
     expect(canMoveFocus).toBe(false);
     pointer(slider('Angle'), 'pointerDown', polar(70));
@@ -127,7 +134,6 @@ describe('dragging', () => {
 
   it('is mirrored for player 2', () => {
     setup({ player: 1 });
-    openInstrument();
     pointer(slider('Angle'), 'pointerDown', polar(150));
     expect(field('Angle').value).toBe('30');
     // 320 pixels for 30 to 150, growing to the left.
@@ -150,7 +156,6 @@ describe('dragging', () => {
 
   it('keeps the value that was held when the finger rolls on release', () => {
     setup();
-    openInstrument();
     const angle = slider('Angle');
     pointer(angle, 'pointerDown', polar(70));
     pointer(angle, 'pointerMove', polar(62));
@@ -165,7 +170,6 @@ describe('dragging', () => {
     ['pointercancel', () => pointer(slider('Angle'), 'pointerCancel')],
   ])('%s restores the previous text, even an invalid one', (_, cancel) => {
     setup();
-    openInstrument();
     fireEvent.input(field('Angle'), { target: { value: '4x' } });
     pointer(slider('Angle'), 'pointerDown', polar(70));
     pointer(slider('Angle'), 'pointerMove', polar(80));
@@ -179,7 +183,6 @@ describe('dragging', () => {
 
   it('follows only the pointer that started', () => {
     setup();
-    openInstrument();
     pointer(slider('Angle'), 'pointerDown', polar(70));
     pointer(slider('Angle'), 'pointerDown', polar(20), { pointerId: 2 });
     pointer(slider('Angle'), 'pointerMove', polar(20), { pointerId: 2 });
@@ -188,7 +191,6 @@ describe('dragging', () => {
 
   it('ends when another finger throws, without touching the values of the next player', () => {
     const update = setup({ player: 1 });
-    openInstrument();
     update({ player: 0 });
     pointer(dial(), 'pointerDown', { clientX: 300, clientY: 300 });
     pointer(dial(), 'pointerMove', polar(80));
@@ -205,7 +207,6 @@ describe('dragging', () => {
 describe('keyboard', () => {
   it('moves both sliders over the whole range of their fields', () => {
     setup();
-    openInstrument();
     const press = (name: string, key: string) => fireEvent.keyDown(slider(name), { key });
     press('Angle', 'ArrowRight');
     press('Angle', 'PageUp');
@@ -216,5 +217,22 @@ describe('keyboard', () => {
     expect(field('Velocity').value).toBe('49');
     press('Velocity', 'Home');
     expect(slider('Velocity').getAttribute('aria-valuenow')).toBe('1');
+  });
+});
+
+describe('typing from the arrow', () => {
+  it('a digit continues in the field', () => {
+    setup();
+    fireEvent.keyDown(slider('Velocity'), { key: '8' });
+    expect(document.activeElement).toBe(field('Velocity'));
+  });
+
+  it('Enter goes from the angle to the velocity, and from the velocity it throws', () => {
+    setup();
+    fireEvent.keyDown(slider('Angle'), { key: 'Enter' });
+    expect(document.activeElement).toBe(field('Velocity'));
+    expect(onThrow).not.toHaveBeenCalled();
+    fireEvent.keyDown(slider('Velocity'), { key: 'Enter' });
+    expect(onThrow).toHaveBeenCalledExactlyOnceWith({ angle: 45, velocity: 50 });
   });
 });
