@@ -1,0 +1,139 @@
+/*
+ * The interface borrows the QBasic editor: blue screen, gray dialogs with a hard
+ * shadow, and a terminal font. The scene keeps its own, richer palette.
+ */
+@import "@fontsource/vt323/latin-400.css";
+@import "@fontsource/vt323/latin-ext-400.css";
+
+:root {
+  --ide-blue: #0000aa;
+  --night: #0b1033;
+  --panel: #b8b8b8;
+  --panel-light: #ffffff;
+  --panel-dark: #555555;
+  --ink: #000000;
+  --text: #ffffff;
+  --yellow: #ffff55;
+  --cyan: #55ffff;
+  --banana: #ffd23f;
+  --danger: #a80020;
+  --font: "VT323", "Courier New", monospace;
+  --tap: 48px;
+  --gap: 12px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 22px;
+  line-height: 1.1;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 4px 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button:disabled {
+  color: var(--panel-dark);
+  cursor: not-allowed;
+}
+
+.button:active:not(:disabled) {
+  translate: 4px 4px;
+  box-shadow: none;
+}
+
+.button--primary {
+  background: var(--banana);
+  font-size: 30px;
+}
+
+.button--quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+
+.panel {
+  padding: 18px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid var(--panel-light);
+  outline: 2px solid var(--ink);
+  box-shadow: 8px 8px 0 rgb(0 0 0 / 60%);
+}
+
+.panel :focus-visible {
+  outline-color: var(--ide-blue);
+}
+
+.panel__title {
+  margin: -18px -18px 18px;
+  padding: 4px 12px;
+  background: var(--panel-light);
+  text-align: center;
+}
+
+.field {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ide-blue);
+  color: var(--text);
+  font-size: 26px;
+}
