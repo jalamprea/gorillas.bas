@@ -20,6 +20,8 @@ export interface StartScreenProps {
   readonly onStart: (setup: MatchSetup) => void;
   readonly onOpenHistory: () => void;
   readonly hasHistory: boolean;
+  /** Receives the solo match to offer after the tutorial. */
+  readonly onOpenTutorial: (setup: MatchSetup) => void;
   /** Language, sound and full-screen buttons. */
   readonly corner?: ComponentChildren;
   /** Replaces the default night city. */
@@ -47,8 +49,7 @@ export function StartScreen(props: StartScreenProps) {
     previousStep.current = step;
   }, [step]);
 
-  const startSolo = () =>
-    onStart(soloSetup(player, { name: t.cpuName, gorillaId: rivalId }, cpuLevel.value));
+  const solo = () => soloSetup(player, { name: t.cpuName, gorillaId: rivalId }, cpuLevel.value);
 
   return (
     <main class="start">
@@ -71,6 +72,17 @@ export function StartScreen(props: StartScreenProps) {
         <h2 class="panel__title" id="start-heading" tabIndex={-1} ref={heading}>
           {guest ? t.playerTwo : t.newGame}
         </h2>
+        {!guest && (
+          <button
+            type="button"
+            class="start__help"
+            aria-label={t.howToPlay}
+            title={t.howToPlay}
+            onClick={() => props.onOpenTutorial(solo())}
+          >
+            ?
+          </button>
+        )}
         {guest ? (
           <div class="start__columns" key="guest">
             <PlayerCard
@@ -102,7 +114,11 @@ export function StartScreen(props: StartScreenProps) {
               onGorillaChange={(gorillaId) => onProfileChange({ ...profile, gorillaId })}
             />
             <div class="start__actions">
-              <button type="button" class="start__play button button--primary" onClick={startSolo}>
+              <button
+                type="button"
+                class="start__play button button--primary"
+                onClick={() => onStart(solo())}
+              >
                 {t.playSolo}
               </button>
               <LevelChoice level={cpuLevel.value} onChange={saveCpuLevel} />

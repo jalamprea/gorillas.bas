@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sceneArt } from '../art';
 import { MuteButton } from '../audio';
@@ -20,11 +21,9 @@ import './match-screen.css';
 
 const HINT_KEY = 'hint-seen';
 
-function createMatchRuntime(setup: MatchSetup, seed: number, audio: AudioPlayer) {
-  const human = createHumanSource();
-  const cpu = createCpuSource(setup.cpuLevel ?? 'normal');
-  const [first, second] = setup.players;
-  const renderer = createSceneRenderer(
+export function createMatchRenderer({ players }: MatchSetup, audio: AudioPlayer): SceneRenderer {
+  const [first, second] = players;
+  return createSceneRenderer(
     {
       gorillaIds: [first.gorillaId, second.gorillaId],
       onEvent: (event) => audio.play(event),
@@ -32,6 +31,13 @@ function createMatchRuntime(setup: MatchSetup, seed: number, audio: AudioPlayer)
     },
     sceneArt,
   );
+}
+
+function createMatchRuntime(setup: MatchSetup, seed: number, audio: AudioPlayer) {
+  const human = createHumanSource();
+  const cpu = createCpuSource(setup.cpuLevel ?? 'normal');
+  const [first, second] = setup.players;
+  const renderer = createMatchRenderer(setup, audio);
   const session = createMatchSession({
     setup,
     seed,
@@ -54,6 +60,43 @@ function SceneView(props: { renderer: SceneRenderer; camera: CameraName; label?:
   );
 }
 
+interface MatchLayoutProps {
+  readonly renderer: SceneRenderer;
+  readonly audio: AudioPlayer;
+  /** First button of the top bar. Give it the class `match__leave`. */
+  readonly leave: ComponentChildren;
+  readonly hud: ComponentChildren;
+  /** Below the scene. */
+  readonly children: ComponentChildren;
+}
+
+/** Top bar, scene views and whatever goes below them. */
+export function MatchLayout({ renderer, audio, leave, hud, children }: MatchLayoutProps) {
+  const t = useMessages(appMessages);
+  const portrait = useMediaQuery('(orientation: portrait)');
+  return (
+    <main class={`match ${portrait ? 'match--portrait' : 'match--landscape'}`}>
+      <header class="match__top">
+        {leave}
+        <div class="match__hud">{hud}</div>
+        <div class="match__tools">
+          <MuteButton player={audio} />
+          <FullscreenButton />
+        </div>
+      </header>
+      <div class="match__view">
+        <SceneView renderer={renderer} camera="scene" label={t.sceneLabel} />
+      </div>
+      {portrait && (
+        <div class="match__view match__view--active">
+          <SceneView renderer={renderer} camera="active" />
+        </div>
+      )}
+      {children}
+    </main>
+  );
+}
+
 interface MatchScreenProps {
   readonly setup: MatchSetup;
   readonly seed: number;
@@ -67,7 +110,6 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
   const t = useMessages(appMessages);
   const [{ human, renderer, session }] = useState(() => createMatchRuntime(setup, seed, audio));
   const [showHint, setShowHint] = useState(() => readText(HINT_KEY) === null);
-  const portrait = useMediaQuery('(orientation: portrait)');
   const leaveDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -86,8 +128,10 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
   const { players } = setup;
 
   return (
-    <main class={`match ${portrait ? 'match--portrait' : 'match--landscape'}`}>
-      <header class="match__top">
+    <MatchLayout
+      renderer={renderer}
+      audio={audio}
+      leave={
         <button
           type="button"
           class="button button--quiet icon-button match__leave"
@@ -98,29 +142,18 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
             <path fill="currentColor" d="M6 1v3h6v4H6v3H5v-1H4V9H3V8H2V7H1V5h1V4h1V3h1V2h1V1z" />
           </svg>
         </button>
-        <div class="match__hud">
-          <Hud
-            names={[players[0].name, players[1].name]}
-            scores={state.scores}
-            pointsToWin={state.config.pointsToWin}
-            turn={player}
-            status={status}
-            wind={state.round.wind}
-          />
-        </div>
-        <div class="match__tools">
-          <MuteButton player={audio} />
-          <FullscreenButton />
-        </div>
-      </header>
-      <div class="match__view">
-        <SceneView renderer={renderer} camera="scene" label={t.sceneLabel} />
-      </div>
-      {portrait && (
-        <div class="match__view match__view--active">
-          <SceneView renderer={renderer} camera="active" />
-        </div>
-      )}
+      }
+      hud={
+        <Hud
+          names={[players[0].name, players[1].name]}
+          scores={state.scores}
+          pointsToWin={state.config.pointsToWin}
+          turn={player}
+          status={status}
+          wind={state.round.wind}
+        />
+      }
+    >
       <div class="match__controls">
         <ThrowControls
           player={player}
@@ -148,6 +181,6 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
           </button>
         </form>
       </dialog>
-    </main>
+    </MatchLayout>
   );
 }

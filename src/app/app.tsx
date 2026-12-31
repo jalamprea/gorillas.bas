@@ -16,6 +16,7 @@ import {
   profile,
   saveProfile,
 } from '../storage';
+import { TutorialScreen } from '../tutorial';
 import { HistoryScreen } from '../ui/history';
 import { LanguageSelector } from '../ui/language';
 import { ResultScreen } from '../ui/result';
@@ -29,6 +30,7 @@ import './app.css';
 type Screen =
   | { readonly name: 'start' }
   | { readonly name: 'history' }
+  | { readonly name: 'tutorial'; readonly setup: MatchSetup }
   | {
       readonly name: 'match';
       readonly id: string;
@@ -95,6 +97,7 @@ export function App() {
             onStart={startMatch}
             onOpenHistory={() => setScreen({ name: 'history' })}
             hasHistory={history.value.length > 0}
+            onOpenTutorial={(setup) => setScreen({ name: 'tutorial', setup })}
             corner={
               <>
                 <InstallButton />
@@ -114,6 +117,15 @@ export function App() {
           renderPortrait={renderPortrait}
           onBack={goHome}
           onClear={clearHistory}
+        />
+      );
+    case 'tutorial':
+      return (
+        <TutorialScreen
+          setup={screen.setup}
+          audio={audio}
+          onPlay={() => startMatch(screen.setup)}
+          onLeave={goHome}
         />
       );
     case 'match':

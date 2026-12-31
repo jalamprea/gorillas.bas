@@ -9,6 +9,7 @@ import { StartScreen } from '.';
 
 const gorillas = ['rusty', 'silver', 'snow'].map((id) => ({ id, name: id.toUpperCase() }));
 const onStart = vi.fn<(setup: MatchSetup) => void>();
+const onOpenTutorial = vi.fn<(setup: MatchSetup) => void>();
 const onProfileChange = vi.fn<(profile: Profile) => void>();
 
 function Home({ gorillaId = 'rusty', hasHistory = false }) {
@@ -25,6 +26,7 @@ function Home({ gorillaId = 'rusty', hasHistory = false }) {
       onStart={onStart}
       onOpenHistory={() => {}}
       hasHistory={hasHistory}
+      onOpenTutorial={onOpenTutorial}
     />
   );
 }
@@ -174,4 +176,14 @@ it('offers the history only when there is one', () => {
   cleanup();
   render(<Home hasHistory />);
   expect(screen.getByRole('button', { name: 'History' })).toBeTruthy();
+});
+
+it('opens the tutorial only on request, with the match that comes after it', () => {
+  render(<Home />);
+  expect(onOpenTutorial).not.toHaveBeenCalled();
+  press('How to play');
+  press('Play solo');
+  expect(onOpenTutorial).toHaveBeenCalledExactlyOnceWith(onStart.mock.lastCall?.[0]);
+  press('2 players');
+  expect(screen.queryByRole('button', { name: 'How to play' })).toBeNull();
 });
