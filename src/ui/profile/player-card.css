@@ -1,0 +1,132 @@
+.player-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.player-card__portrait {
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: var(--ide-blue);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.player-card__portrait:active {
+  translate: 4px 4px;
+  box-shadow: none;
+}
+
+.player-card__picture {
+  display: grid;
+  justify-items: center;
+  padding-top: 6px;
+  overflow: hidden;
+}
+
+/* The screen can make the portrait smaller to fit. */
+.player-card__picture > * {
+  width: var(--portrait, 128px);
+  height: auto;
+}
+
+.player-card__change {
+  padding: 4px 8px;
+  background: var(--panel-light);
+}
+
+.player-card__name {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gorilla-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 96px));
+  gap: 10px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gorilla-picker__option {
+  position: relative;
+  display: grid;
+  background: var(--panel-light);
+  text-align: center;
+  cursor: pointer;
+}
+
+.gorilla-picker__portrait {
+  display: grid;
+  background: var(--ide-blue);
+}
+
+.gorilla-picker__portrait > * {
+  width: 100%;
+  height: auto;
+}
+
+.gorilla-picker__name {
+  padding: 4px 2px;
+}
+
+.gorilla-picker__option:has(:checked) {
+  background: var(--banana);
+  outline: 4px solid var(--ink);
+}
+
+.gorilla-picker__option:has(:focus-visible) {
+  outline: 4px solid var(--ide-blue);
+  outline-offset: 2px;
+}
+
+.gorilla-picker__option:has(:disabled) {
+  cursor: not-allowed;
+}
+
+.gorilla-picker__option:has(:disabled) .gorilla-picker__portrait {
+  opacity: 0.35;
+}
+
+.gorilla-picker__taken {
+  position: absolute;
+  inset: 34px 0 auto;
+  background: var(--ink);
+  color: var(--text);
+}
+
+.gorilla-picker__done {
+  display: block;
+  margin: 18px auto 0;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .gorilla-picker {
+    grid-template-columns: repeat(6, 96px);
+  }
+}
+
+/* The longest name fits without scrolling inside the field. */
+@media (max-width: 599px) {
+  .player-card {
+    gap: 12px;
+  }
+
+  .player-card__name .field {
+    padding-inline: 6px;
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 379px) {
+  .gorilla-picker {
+    gap: 6px;
+  }
+}

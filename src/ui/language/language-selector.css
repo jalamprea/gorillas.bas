@@ -1,0 +1,32 @@
+.language-selector {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.language-selector__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+/* Inverse video, like the selected item of a text menu. */
+.language-selector__option:has(:checked) {
+  background: var(--ink);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.language-selector__option:has(:focus-visible) {
+  outline: 3px solid var(--ide-blue);
+  outline-offset: -3px;
+}
+
+.language-selector__option:has(:checked):has(:focus-visible) {
+  outline-color: var(--yellow);
+}
