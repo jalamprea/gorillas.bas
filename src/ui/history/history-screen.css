@@ -1,0 +1,226 @@
+/* A blue editor window: the list is the document. */
+.history {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background: var(--ide-blue);
+}
+
+.history__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.history__back {
+  justify-self: start;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.history__back::before {
+  content: "< " / "";
+}
+
+.history__back:hover,
+.history__back:active {
+  background: var(--ink);
+  color: var(--text);
+}
+
+.history__back:focus-visible {
+  outline-color: var(--ide-blue);
+  outline-offset: -3px;
+}
+
+.history__title {
+  font-size: 30px;
+}
+
+.history__title:focus-visible {
+  outline: none;
+}
+
+.history__content {
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  padding: 16px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+.history__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.history__totals {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.history__totals div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.history__totals dd {
+  margin: 0;
+  color: var(--yellow);
+  font-size: 44px;
+  line-height: 1;
+}
+
+.history__list {
+  margin: 0;
+  padding: 0;
+  border: 6px double var(--panel);
+  list-style: none;
+}
+
+.history__row {
+  display: grid;
+  grid-template:
+    "portrait opponent opponent score" auto
+    "portrait mode mode result" auto
+    "throws throws date date" auto / 64px auto 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 10px;
+  /* Rows far from the screen are not painted. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 116px;
+}
+
+.history__row + .history__row {
+  border-top: 2px dotted var(--cyan);
+}
+
+.history__portrait {
+  grid-area: portrait;
+  display: grid;
+}
+
+.history__opponent {
+  grid-area: opponent;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 24px;
+}
+
+.history__mode {
+  grid-area: mode;
+  color: var(--cyan);
+}
+
+.history__score {
+  grid-area: score;
+  justify-self: end;
+  color: var(--yellow);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.history__result {
+  grid-area: result;
+  justify-self: end;
+  padding: 1px 8px;
+  border: 2px solid var(--panel);
+}
+
+.history__result--won {
+  border-color: var(--banana);
+  background: var(--banana);
+  color: var(--ink);
+}
+
+.history__throws {
+  grid-area: throws;
+}
+
+.history__date {
+  grid-area: date;
+  justify-self: end;
+}
+
+.history__empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.history__empty h2 {
+  color: var(--yellow);
+  font-size: 44px;
+}
+
+.history__empty .button {
+  margin-top: 12px;
+}
+
+.history__warning {
+  max-width: 34ch;
+}
+
+.history__choices {
+  display: flex;
+  justify-content: end;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.history__cancel {
+  background: var(--panel-light);
+}
+
+.history__confirm {
+  background: var(--danger);
+  color: var(--text);
+}
+
+/* With room, every match is one line and the data lines up in columns. */
+@media (min-width: 960px) {
+  .history__row {
+    grid-template: "result score portrait opponent throws date" auto "result score portrait mode throws date" auto / 96px 64px 64px 1fr 170px 220px;
+    gap: 0 20px;
+    padding: 8px 18px;
+    contain-intrinsic-height: auto 80px;
+  }
+
+  .history__opponent {
+    align-self: end;
+  }
+
+  .history__mode {
+    align-self: start;
+  }
+
+  .history__result {
+    justify-self: stretch;
+    text-align: center;
+  }
+
+  .history__score {
+    justify-self: center;
+  }
+
+  .history__throws {
+    justify-self: end;
+  }
+}
