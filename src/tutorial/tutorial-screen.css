@@ -1,0 +1,107 @@
+/* The advice sits next to the controls, where the player looks after each throw. */
+.tutorial__below {
+  position: relative;
+  color: var(--ink);
+}
+
+.tutorial__below > .visually-hidden {
+  bottom: 0;
+}
+
+.tutorial__coach {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  /* Room for the advice, so the scene keeps its size when it appears. */
+  min-height: 120px;
+  padding: 8px 12px;
+  background: var(--panel-light);
+  text-wrap: balance;
+}
+
+.tutorial__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 24px;
+}
+
+.tutorial__heading {
+  color: var(--ide-blue);
+  font-size: 20px;
+}
+
+.tutorial__hit,
+.tutorial__advice {
+  width: fit-content;
+  padding: 0 6px;
+  background: var(--ide-blue);
+  color: var(--text);
+}
+
+.tutorial__hit {
+  background: var(--ink);
+  color: var(--banana);
+}
+
+.tutorial__end {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 16px;
+}
+
+.tutorial__end .button--primary {
+  min-height: 60px;
+}
+
+.tutorial__home {
+  background: var(--panel-light);
+}
+
+@media (orientation: landscape) {
+  .tutorial__end {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+/* Short screens: the advice already says what to do next, so it replaces the goal. */
+@media (max-height: 740px) {
+  .tutorial__coach {
+    min-height: 92px;
+  }
+
+  .tutorial__coach:has(.tutorial__advice) .tutorial__goal {
+    display: none;
+  }
+}
+
+/* Phone on its side: everything in one line. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .tutorial__coach {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+    min-height: 0;
+    padding-block: 4px;
+  }
+}
+
+/* Desktop: to the right of the controls, which stay on the side of the player. */
+@media (min-width: 1000px) and (min-height: 521px) {
+  .tutorial__below {
+    display: grid;
+    grid-template-columns: max(640px, 50%) 1fr;
+  }
+
+  .tutorial__coach {
+    order: 1;
+    align-content: center;
+    min-height: 92px;
+    padding-inline: 20px;
+  }
+
+  .tutorial__coach:has(.tutorial__advice) .tutorial__goal {
+    display: block;
+  }
+}

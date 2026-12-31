@@ -1,0 +1,76 @@
+.match {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  /* No scroll or zoom by accident. Buttons and fields still work. */
+  touch-action: none;
+}
+
+.match__top {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.match__hud {
+  flex: 1;
+  min-width: 0;
+}
+
+.match__tools {
+  display: flex;
+}
+
+/* The canvas takes its size from here, never the other way around. */
+.match__view {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.match__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.match__controls {
+  min-width: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--panel);
+}
+
+/* Whole scene, zoom on the active gorilla, and controls. */
+.match--portrait {
+  grid-template-rows: auto minmax(0, 1.1fr) minmax(0, 1fr) auto;
+}
+
+.match--portrait .match__top {
+  position: relative;
+  z-index: 1;
+}
+
+.match--portrait .match__view--active {
+  border-top: 2px solid var(--panel-light);
+}
+
+/* The buttons go over the empty sky to leave the whole width to the scoreboard. */
+.match--portrait :is(.match__leave, .match__tools) {
+  position: absolute;
+  top: 100%;
+}
+
+.match--portrait .match__leave {
+  left: env(safe-area-inset-left);
+}
+
+.match--portrait .match__tools {
+  right: env(safe-area-inset-right);
+}

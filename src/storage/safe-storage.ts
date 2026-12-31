@@ -20,6 +20,14 @@ export function writeText(key: string, value: string): boolean {
   }
 }
 
+/** Listen to changes made by other tabs. The key is null when everything was cleared. */
+export function onExternalChange(listener: (key: string | null) => void): void {
+  globalThis.addEventListener?.('storage', ({ key }) => {
+    if (key === null) listener(null);
+    else if (key.startsWith(PREFIX)) listener(key.slice(PREFIX.length));
+  });
+}
+
 export function remove(key: string): void {
   try {
     globalThis.localStorage?.removeItem(PREFIX + key);

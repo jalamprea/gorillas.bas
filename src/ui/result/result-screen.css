@@ -1,0 +1,184 @@
+.result {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 16px 12px calc(20px + env(safe-area-inset-bottom));
+}
+
+.result__title {
+  color: var(--banana);
+  font-size: clamp(56px, 17vw, 76px);
+  line-height: 0.9;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow:
+    2px 2px 0 #7a1f2b,
+    4px 4px 0 #7a1f2b,
+    6px 6px 0 #7a1f2b;
+}
+
+.result__title:focus-visible {
+  outline: none;
+}
+
+.result__panel {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 480px);
+  text-align: center;
+}
+
+.result__match {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.result__side {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.result__badge {
+  min-height: 1.4em;
+  padding: 2px 12px;
+}
+
+.result__side--winner .result__badge {
+  background: var(--ink);
+  color: var(--banana);
+}
+
+.result__portrait {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 176px;
+  padding-top: 8px;
+  overflow: hidden;
+  background: var(--panel-dark);
+}
+
+.result__portrait > * {
+  width: var(--portrait, 96px);
+  height: auto;
+}
+
+.result__side--winner .result__portrait {
+  background: var(--ide-blue);
+  outline: 4px solid var(--banana);
+}
+
+.result__name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.result__score {
+  /* Level with the middle of the portraits, whatever the length of the names. */
+  margin-top: calc(1.4rem + 24px + var(--portrait, 96px) / 2 - 0.5em);
+  font-size: 72px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.result__fact {
+  padding-top: 14px;
+  border-top: 2px solid var(--panel-dark);
+}
+
+.result__warning {
+  padding: 8px;
+  background: var(--panel-light);
+}
+
+.result__actions {
+  display: grid;
+  gap: 14px;
+}
+
+.result__again {
+  min-height: 64px;
+}
+
+.result__home {
+  background: var(--panel-light);
+}
+
+/* The winner jumps to celebrate. */
+@media (prefers-reduced-motion: no-preference) {
+  .result__side--winner .result__portrait > * {
+    animation: result-jump 0.5s steps(4) 3;
+  }
+}
+
+@keyframes result-jump {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Phone on its side: the result on the left and the actions on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .result {
+    gap: 10px;
+    padding-block: 4px 8px;
+  }
+
+  .result__title {
+    font-size: 42px;
+  }
+
+  .result__panel {
+    grid-template-columns: 1fr 230px;
+    gap: 10px 20px;
+    width: min(100%, 800px);
+    padding: 12px 18px;
+  }
+
+  .result__actions {
+    grid-area: 1 / 2;
+    align-content: center;
+  }
+
+  .result__fact,
+  .result__warning {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .result {
+    --portrait: 160px;
+    gap: 32px;
+  }
+
+  .result__title {
+    font-size: 112px;
+  }
+
+  .result__panel {
+    width: 760px;
+    padding: 28px;
+  }
+
+  .result__name {
+    font-size: 28px;
+  }
+
+  .result__score {
+    padding-inline: 24px;
+    font-size: 128px;
+  }
+
+  .result__actions {
+    grid-template-columns: 2fr 1fr;
+  }
+}

@@ -23,7 +23,7 @@ The first gorilla to score 3 points wins the match.
 | Languages | English and Spanish                                                                 |
 | Screens   | Desktop and mobile, including a portrait layout that zooms in on the active gorilla |
 
-Online matches, a leaderboard, an installable app and more gorillas are planned for [later](https://github.com/jalamprea/gorillas.bas/milestones).
+It can be installed from the browser and works offline. Online matches, a leaderboard and more gorillas are planned for [later](https://github.com/jalamprea/gorillas.bas/milestones).
 
 ## Run it locally
 
@@ -33,6 +33,7 @@ Requires Node.js 22 or later.
 npm install
 npm run dev      # start the development server
 npm run check    # types, lint, tests and production build
+npm run test:e2e # whole matches in a browser (first run: npx playwright install chromium)
 ```
 
 `npm run format` fixes formatting. The production files are written to `dist/`. See [how to deploy](docs/deploy.md).
@@ -50,6 +51,7 @@ npm run check    # types, lint, tests and production build
 | `src/render`, `src/art`, `src/audio` | How the match looks and sounds                           |
 | `src/ui`, `src/i18n`                 | Menus, controls and languages                            |
 | `src/storage`                        | Data saved in the browser                                |
+| `src/tutorial`                       | Optional guided practice                                 |
 | `src/app`                            | Connects everything                                      |
 
 ## Credits and legal

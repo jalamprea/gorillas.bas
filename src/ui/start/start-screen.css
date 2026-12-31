@@ -1,0 +1,244 @@
+/* Portrait phone first: the title above the city and the actions within reach of the thumb. */
+.start {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: 100dvh;
+  overflow: clip;
+}
+
+.start__menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--tap);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.start__menu :focus-visible {
+  outline-color: var(--ide-blue);
+  outline-offset: -3px;
+}
+
+.start__menu-item {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.start__menu-item:hover,
+.start__menu-item:active {
+  background: var(--ink);
+  color: var(--text);
+}
+
+.start__corner {
+  display: flex;
+  margin-left: auto;
+}
+
+.start__title {
+  display: grid;
+  gap: 16px;
+  justify-self: center;
+  padding: 24px 8px;
+}
+
+.start__title p {
+  max-width: 34ch;
+  text-wrap: balance;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.start__panel {
+  position: relative;
+  align-self: end;
+  justify-self: center;
+  width: min(100% - 24px, 480px);
+  margin-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+/* In the corner of the dialog, because a narrow menu bar has no room for one more item. */
+.start__help {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.start__help:focus-visible {
+  outline-offset: -5px;
+}
+
+.start__columns,
+.start__actions {
+  display: grid;
+  gap: 16px;
+}
+
+.start__play {
+  min-height: 64px;
+  padding-inline: 8px;
+}
+
+/* White, because the panel has the color of a normal button. */
+.start__other {
+  background: var(--panel-light);
+}
+
+/* The default button of a text dialog. */
+.start__play::before {
+  content: "< " / "";
+}
+
+.start__play::after {
+  content: " >" / "";
+}
+
+.level-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.level-choice__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.level-choice__option::before {
+  content: "( )" / "";
+  margin-right: 4px;
+  white-space: pre;
+}
+
+.level-choice__option:has(:checked)::before {
+  content: "(\2022)" / "";
+}
+
+.level-choice__option:has(:checked) {
+  background: var(--ink);
+  color: var(--text);
+}
+
+.level-choice__option:has(:focus-visible) {
+  outline: 3px solid var(--ide-blue);
+  outline-offset: 2px;
+}
+
+/* Short phones keep the main button on the first screen. */
+@media (orientation: portrait) and (max-height: 740px) {
+  .start {
+    --portrait: 96px;
+  }
+
+  .start__title {
+    gap: 8px;
+    padding-block: 14px;
+  }
+
+  .start__columns,
+  .start__actions {
+    gap: 12px;
+  }
+}
+
+/* Phone on its side: the dialog takes the whole height at the right, the title the rest. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .start {
+    --portrait: 96px;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
+  }
+
+  .start__title {
+    align-self: center;
+    padding: 8px 16px;
+  }
+
+  .start__panel {
+    grid-area: 1 / 2 / -1 / -1;
+    align-self: stretch;
+    display: grid;
+    align-content: center;
+    width: calc(clamp(320px, 46vw, 400px) + env(safe-area-inset-right));
+    margin: 0;
+    padding: 8px calc(16px + env(safe-area-inset-right)) 8px 16px;
+    border-width: 0 0 0 2px;
+    box-shadow: none;
+  }
+
+  .start__panel .panel__title {
+    margin: -8px 0 8px;
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .start__help {
+    right: env(safe-area-inset-right);
+  }
+
+  .start__columns,
+  .start__actions {
+    gap: 8px;
+  }
+
+  .start__play {
+    min-height: 56px;
+  }
+
+  .level-choice legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+/* Desktop: a wide dialog under a title that crosses the whole sky. */
+@media (min-width: 900px) and (min-height: 521px) {
+  .start {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .start__title {
+    justify-items: center;
+    padding: max(40px, 20vh - 104px) 16px 24px;
+  }
+
+  .start__title p {
+    max-width: none;
+    font-size: 26px;
+  }
+
+  .start__panel {
+    align-self: start;
+    width: 800px;
+    margin-bottom: 32px;
+  }
+
+  .start__columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    align-items: center;
+  }
+
+  .start__actions {
+    padding-left: 36px;
+    border-left: 2px solid var(--panel-dark);
+  }
+}
