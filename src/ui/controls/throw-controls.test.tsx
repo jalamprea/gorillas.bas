@@ -225,6 +225,33 @@ describe('help', () => {
     expect(screen.getByText('last 88')).toBeTruthy();
   });
 
+  it('the hint stays during a press, so that nothing moves under the finger', () => {
+    setup({ showHint: true });
+    const press = button('Throw');
+    fireEvent.pointerDown(press);
+    fireEvent.mouseDown(press);
+    fireEvent.pointerUp(press);
+    fireEvent.mouseUp(press);
+    expect(onHintDismiss).not.toHaveBeenCalled();
+    fireEvent.click(press);
+    expect(onThrow).toHaveBeenCalledOnce();
+    expect(onHintDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('the hint leaves its place to the keypad', () => {
+    setup({ showHint: true, coarsePointer: true });
+    act(() => field('Angle').focus());
+    expect(onHintDismiss).toHaveBeenCalledOnce();
+  });
+
+  it('typing hides the hint and keeps the new text', () => {
+    const update = setup({ showHint: true });
+    onHintDismiss.mockImplementation(() => update({ showHint: false }));
+    type('Angle', '72');
+    expect(screen.queryByText(/Wind pushes the banana/)).toBeNull();
+    expect(field('Angle').value).toBe('72');
+  });
+
   it('the hint goes away with the first interaction, not with automatic focus', () => {
     setup({ showHint: true });
     expect(screen.getByText(/Wind pushes the banana/)).toBeTruthy();

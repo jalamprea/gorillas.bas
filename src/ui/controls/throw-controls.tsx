@@ -2,12 +2,15 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { LIMITS, type PlayerIndex, type Throw } from '../../core';
 import { format, useMessages } from '../../i18n';
 import { AimDial } from './aim-dial';
+import { AimInstrument, protractorCenter } from './aim-instrument';
+import { type Reader, readAngleFromBelow } from './aiming';
 import { type Draft, type Entry, type Field, START_DRAFT, settle, stepText } from './draft';
 import { type Key, Keypad } from './keypad';
 import { messages } from './messages';
 import { NumberField } from './number-field';
 import './throw-controls.css';
 import { useCoarsePointer } from './use-coarse-pointer';
+import type { DragTarget } from './use-drag';
 
 export interface ThrowControlsProps {
   /** Whose turn it is. On wide screens the controls stay on their side. */
@@ -37,11 +40,15 @@ export function ThrowControls(props: ThrowControlsProps) {
   const [drafts, setDrafts] = useState<readonly [Draft, Draft]>([START_DRAFT, START_DRAFT]);
   const [active, setActive] = useState<Field | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  // Whoever aims with the instrument finds it open again on their next turn.
+  const [instruments, setInstruments] = useState<readonly [boolean, boolean]>([false, false]);
+  const protractor = useRef<HTMLDivElement>(null);
   const hintDismissed = useRef(false);
   const angleInput = useRef<HTMLInputElement>(null);
   const velocityInput = useRef<HTMLInputElement>(null);
   const inputs = { angle: angleInput, velocity: velocityInput };
   const draft = drafts[player];
+  const aiming = instruments[player] && !disabled;
 
   useEffect(() => {
     if (disabled) setActive(null);
@@ -61,14 +68,52 @@ export function ThrowControls(props: ThrowControlsProps) {
     update({ [field]: { text, problem } });
   };
 
-  const step = (field: Field, delta: number) => {
+  /** Change a field from outside. If it has the focus, typing replaces the new value. */
+  const replace = (field: Field, entry: Entry) => {
     const input = inputs[field].current;
-    if (!input) return;
-    const text = stepText(field, input.value, delta);
-    input.value = text;
-    if (document.activeElement === input) input.select();
-    update({ [field]: { text, problem: null } });
-    setAnnouncement(`${t[field]} ${text}`);
+    if (input) input.value = entry.text;
+    if (input && document.activeElement === input) input.select();
+    update({ [field]: entry });
+  };
+
+  const stepSilently = (field: Field, delta: number): string => {
+    const text = stepText(field, inputs[field].current?.value ?? draft[field].text, delta);
+    replace(field, { text, problem: null });
+    return text;
+  };
+
+  const step = (field: Field, delta: number) =>
+    setAnnouncement(`${t[field]} ${stepSilently(field, delta)}`);
+
+  const openInstrument = (open: boolean) => {
+    setInstruments(([left, right]) => (player === 0 ? [open, right] : [left, open]));
+    // Both need the space over the controls.
+    if (open && touch) for (const field of FIELDS) inputs[field].current?.blur();
+  };
+
+  const dragTarget = (field: Field): DragTarget => {
+    const entry = draft[field];
+    return {
+      value: settle(field, entry.text).problem ? Number.NaN : Number(entry.text),
+      onStart: () => () => replace(field, entry),
+      onChange: (value) => replace(field, { text: String(value), problem: null }),
+      onEnd() {
+        setAnnouncement(`${t[field]} ${inputs[field].current?.value}`);
+        // Touch screens send no click after a drag.
+        dismissHint();
+      },
+    };
+  };
+  const targets = { angle: dragTarget('angle'), velocity: dragTarget('velocity') };
+
+  /** The protractor may open with this same gesture, so its place is only known later. */
+  const readFromDial = (): Reader => {
+    let read: Reader | null = null;
+    return (at) => {
+      if (!protractor.current) return null;
+      read ??= readAngleFromBelow(protractorCenter(protractor.current), player);
+      return read(at);
+    };
   };
 
   const submit = () => {
@@ -109,12 +154,17 @@ export function ThrowControls(props: ThrowControlsProps) {
     update({ [field]: settle(field, text) });
   };
 
-  const dismissHint = (event: Event) => {
+  const dismissHint = () => {
     if (!showHint || hintDismissed.current) return;
-    if (!(event.target instanceof Element) || !event.target.closest('button, input')) return;
-    if (event instanceof KeyboardEvent && ['Tab', 'Shift'].includes(event.key)) return;
     hintDismissed.current = true;
     onHintDismiss();
+  };
+
+  const dismissHintAfter = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    if (!event.target.closest('button, input, [role="slider"]')) return;
+    if (event instanceof KeyboardEvent && ['Tab', 'Shift'].includes(event.key)) return;
+    dismissHint();
   };
 
   const errorText = (field: Field, { problem }: Entry) =>
@@ -133,15 +183,21 @@ export function ThrowControls(props: ThrowControlsProps) {
         event.preventDefault();
         submit();
       }}
-      onPointerDownCapture={dismissHint}
-      onKeyDownCapture={dismissHint}
-      onClickCapture={dismissHint}
-      onInputCapture={dismissHint}
+      // Hiding the hint moves the controls and renders the fields again. It waits until the
+      // click has landed and the new text has been read: never while pressing or capturing.
+      onClick={dismissHintAfter}
+      onInput={dismissHintAfter}
       onMouseDown={(event) => {
-        // Pressing a button keeps the field active, and so its keypad open.
-        if (event.target instanceof Element && event.target.closest('button')) {
+        // Pressing keeps the field active, and so its keypad open and the typing in place.
+        if (event.target instanceof Element && event.target.closest('button, [role="slider"]')) {
           event.preventDefault();
         }
+      }}
+      onKeyDown={(event) => {
+        dismissHintAfter(event);
+        if (event.key !== 'Escape' || !aiming) return;
+        event.preventDefault();
+        openInstrument(false);
       }}
       onFocusOut={(event) => {
         const next = event.relatedTarget;
@@ -166,7 +222,13 @@ export function ThrowControls(props: ThrowControlsProps) {
               onText={(text) => changeText(field, text)}
               onStep={(delta) => step(field, delta)}
               onEnter={() => advance(field)}
-              onFocus={() => setActive(field)}
+              onFocus={() => {
+                setActive(field);
+                if (!touch) return;
+                openInstrument(false);
+                // The keypad moves the field, so the click of this tap may land outside it.
+                dismissHint();
+              }}
               onBlur={(text, next) => finish(field, text, next)}
             />
           ))}
@@ -186,8 +248,27 @@ export function ThrowControls(props: ThrowControlsProps) {
               );
             })}
             {showHint && !shownError && <p id={`${id}-hint`}>{t.hint}</p>}
+            {aiming && !showHint && !shownError && <p class="throw-controls__help">{t.aimHelp}</p>}
           </div>
-          <AimDial player={player} draft={draft} />
+          <AimDial
+            player={player}
+            draft={draft}
+            disabled={disabled}
+            open={aiming}
+            target={targets.angle}
+            begin={readFromDial}
+            onToggle={() => openInstrument(!aiming)}
+          />
+          {aiming && (
+            <AimInstrument
+              key={player}
+              player={player}
+              previous={previousThrow}
+              targets={targets}
+              protractor={protractor}
+              onStep={stepSilently}
+            />
+          )}
           <button type="submit" class="button button--primary throw-controls__throw">
             {t.throw}
           </button>
