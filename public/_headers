@@ -1,0 +1,17 @@
+# Cloudflare joins repeated headers with commas, so each path gets its Cache-Control only once.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# no-transform: the service worker rejects a page that was modified on the way.
+/
+  Cache-Control: public, no-cache, no-transform
+
+/sw.js
+  Cache-Control: no-store
+
+# Not `immutable`: a missing asset is answered with the page (`not_found_handling`), and a browser
+# that asked in the middle of a deploy would keep that wrong answer for a year.
+/assets/*
+  Cache-Control: public, max-age=3600
