@@ -98,8 +98,11 @@ export const FADE_MS = 1500;
 const FADE_STEPS = 6;
 const STEP_MS = FADE_MS / FADE_STEPS;
 const MAX_FADES = 3;
-/** Time between two changes. */
-const PAUSE_MS = { min: 1200, max: 3800 } as const;
+/**
+ * Time between two changes, in steps of a fade: 0.5 to 2 seconds. Every fade keeps the same beat,
+ * so several at once cost the same frames as one.
+ */
+const PAUSE_STEPS = { min: 2, max: 8 } as const;
 
 export interface Fade {
   readonly window: LivingWindow;
@@ -127,7 +130,8 @@ export function createWindowLights(seed: number): WindowLights {
   const changed = new Map<string, boolean>();
   let windows: readonly LivingWindow[] = [];
   let running: { window: LivingWindow; on: boolean; ms: number }[] = [];
-  let pauseMs: number = rng.int(PAUSE_MS.min, PAUSE_MS.max);
+  const nextPause = (): number => rng.int(PAUSE_STEPS.min, PAUSE_STEPS.max) * STEP_MS;
+  let pauseMs = nextPause();
 
   const keyOf = ({ layer, x, y }: LivingWindow): string => `${layer}:${x}:${y}`;
   const isLit: IsLit = (window) => changed.get(keyOf(window)) ?? window.lit;
@@ -164,11 +168,12 @@ export function createWindowLights(seed: number): WindowLights {
 
       pauseMs -= ms;
       if (pauseMs > 0) return repaint;
-      pauseMs = rng.int(PAUSE_MS.min, PAUSE_MS.max);
+      const late = -pauseMs % STEP_MS;
+      pauseMs = nextPause() - late;
       const window = running.length < MAX_FADES ? pick() : null;
       if (window) {
         const on = !isLit(window);
-        running.push({ window, on, ms: 0 });
+        running.push({ window, on, ms: late });
         changed.set(keyOf(window), false);
         if (!on) repaint.push(window);
       }
