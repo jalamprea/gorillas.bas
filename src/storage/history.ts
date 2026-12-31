@@ -23,7 +23,7 @@ function isCount(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0;
 }
 
-function parseRecord(value: unknown): MatchRecord | null {
+export function parseRecord(value: unknown): MatchRecord | null {
   if (!isData(value) || value.version !== 1) return null;
   const { config, throws } = value;
   if (!isData(config) || !isCount(config.seed) || !isCount(config.pointsToWin)) return null;

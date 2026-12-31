@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -106,4 +106,61 @@ test('a number can be typed as soon as the turn starts', async ({ page, isMobile
   await expect(page.getByRole('textbox', { name: 'Velocity' })).toHaveValue('74');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Throwing', { exact: true })).toBeVisible();
+});
+
+test.describe('when the phone closes the page', () => {
+  const throwButton = 'Throw';
+  const wind = (page: Page) => page.getByText(/^(Wind \d+ to the|No wind)/).textContent();
+
+  async function throwBanana(page: Page, angle: string, velocity: string) {
+    await page.getByRole('textbox', { name: 'Angle' }).fill(angle);
+    await page.getByRole('textbox', { name: 'Velocity' }).fill(velocity);
+    await page.getByRole('button', { name: throwButton, exact: true }).click();
+    await expect(page.getByText('Throwing', { exact: true })).toBeVisible();
+  }
+
+  /** A known city, where a throw of 45 and 40 crashes into a building for both players. */
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (array) => {
+        if (!(array instanceof Uint32Array)) return original(array);
+        array[0] = 2026;
+        return array;
+      };
+    });
+    await page.reload();
+    await page.getByRole('button', { name: /2 players/i }).click();
+    await page.getByRole('button', { name: /start match/i }).click();
+  });
+
+  test('the match continues where it was', async ({ page }) => {
+    const before = await wind(page);
+    const button = page.getByRole('button', { name: throwButton, exact: true });
+    await page.reload();
+    expect(await wind(page)).toBe(before);
+
+    for (let turn = 0; turn < 2; turn++) {
+      await throwBanana(page, '45', '40');
+      await expect(button).toBeEnabled({ timeout: 20_000 });
+    }
+    await page.reload();
+    await expect(button).toBeEnabled();
+    expect(await wind(page)).toBe(before);
+    await expect(page.getByText('Your last throw: 40')).toBeAttached();
+    await expect(page.getByRole('textbox', { name: 'Velocity' })).toHaveValue('40');
+  });
+
+  test('a throw in the air counts and cannot be repeated', async ({ page }) => {
+    await throwBanana(page, '45', '40');
+    await page.reload();
+    await expect(page.locator('.hud__player').nth(1)).toHaveAttribute('aria-current', 'true');
+  });
+
+  test('a match that was left does not come back', async ({ page }) => {
+    await page.getByRole('button', { name: 'Leave match' }).click();
+    await page.getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: /play solo/i })).toBeVisible();
+  });
 });

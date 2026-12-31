@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type MatchState, replayMatch, simulateFlight, type Throw, toRecord } from '../core';
+import {
+  type MatchRecord,
+  type MatchState,
+  replayMatch,
+  simulateFlight,
+  type Throw,
+  toRecord,
+} from '../core';
 import type { ThrowSource } from '../players/types';
 import { createMatchSession } from './match-session';
 import type { MatchSetup } from './types';
@@ -29,6 +36,12 @@ const player = (hit: boolean): ThrowSource => ({
   requestThrow: vi.fn(async (state: MatchState) => aim(state, hit)),
 });
 
+const recordOf = (pointsToWin: number, throws: readonly Throw[] = []): MatchRecord => ({
+  version: 1,
+  config: { seed: 7, pointsToWin },
+  throws,
+});
+
 const fakeRenderer = () => ({
   show: vi.fn(),
   setActivePlayer: vi.fn(),
@@ -40,7 +53,7 @@ describe('createMatchSession', () => {
     const renderer = fakeRenderer();
     const session = createMatchSession({
       setup,
-      seed: 7,
+      record: recordOf(3),
       sources: [player(true), player(false)],
       renderer,
     });
@@ -56,10 +69,9 @@ describe('createMatchSession', () => {
     const renderer = fakeRenderer();
     const session = createMatchSession({
       setup,
-      seed: 7,
+      record: recordOf(1),
       sources: [player(false), player(true)],
       renderer,
-      pointsToWin: 1,
     });
     const stop = session.view.subscribe(({ status, player: who, previousThrows }) => {
       seen.push([status, who, previousThrows.map((shot) => shot !== null)]);
@@ -89,10 +101,9 @@ describe('createMatchSession', () => {
     };
     const session = createMatchSession({
       setup,
-      seed: 7,
+      record: recordOf(1),
       sources: [player(true), player(false)],
       renderer,
-      pointsToWin: 1,
     });
     await session.run(new AbortController().signal);
     expect(shown).toEqual([
@@ -108,11 +119,69 @@ describe('createMatchSession', () => {
     const renderer = { ...fakeRenderer(), animateTurn: vi.fn(async () => abort.abort()) };
     const session = createMatchSession({
       setup,
-      seed: 7,
+      record: recordOf(3),
       sources: [player(false), second],
       renderer,
     });
     await expect(session.run(abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
     expect(second.requestThrow).not.toHaveBeenCalled();
+  });
+
+  it('saves every throw before showing it', async () => {
+    const saved: MatchRecord[] = [];
+    const renderer = {
+      ...fakeRenderer(),
+      animateTurn: vi.fn(async () =>
+        expect(saved.length).toBe(renderer.animateTurn.mock.calls.length),
+      ),
+    };
+    const session = createMatchSession({
+      setup,
+      record: recordOf(3),
+      sources: [player(true), player(false)],
+      renderer,
+      onThrow: (record) => saved.push(record),
+    });
+    const final = await session.run(new AbortController().signal);
+    expect(saved.at(-1)).toEqual(toRecord(final));
+    expect(saved.map(({ throws }) => throws.length)).toEqual(final.throws.map((_, i) => i + 1));
+  });
+
+  it('continues from any throw and ends the same way', async () => {
+    const play = async (record: MatchRecord) => {
+      const renderer = fakeRenderer();
+      const session = createMatchSession({
+        setup,
+        record,
+        sources: [player(true), player(false)],
+        renderer,
+      });
+      const start = session.view.value;
+      return { start, session, renderer, final: await session.run(new AbortController().signal) };
+    };
+    const whole = await play(recordOf(3));
+    for (let count = 1; count <= whole.final.throws.length; count++) {
+      const throws = whole.final.throws.slice(0, count);
+      const { start, final, session } = await play(recordOf(3, throws));
+      expect(start.state).toEqual(replayMatch(recordOf(3, throws)));
+      expect(final).toEqual(whole.final);
+      expect(session.earlierThrows[(count - 1) % 2]).toEqual(throws.at(-1));
+    }
+  });
+
+  it('remembers the throws and flights of the current round', () => {
+    const renderer = fakeRenderer();
+    const miss = aim(replayMatch(recordOf(3)), false);
+    const session = createMatchSession({
+      setup,
+      record: recordOf(3, [miss]),
+      sources: [player(true), player(false)],
+      renderer,
+    });
+    expect(session.view.value).toMatchObject({ player: 1, previousThrows: [miss, null] });
+    void session.run(AbortSignal.abort()).catch(() => {});
+    const [, flights] = renderer.show.mock.calls[0]!;
+    expect(flights[0].path.length).toBeGreaterThan(5);
+    expect(flights[1]).toBeNull();
   });
 });
