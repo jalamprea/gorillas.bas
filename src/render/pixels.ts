@@ -73,13 +73,31 @@ export function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
-export function bitmapToCanvas({ width, height, data }: Bitmap): HTMLCanvasElement {
-  const canvas = createCanvas(width, height);
-  const ctx = context2d(canvas);
-  const image = ctx.createImageData(width, height);
-  image.data.set(data);
-  ctx.putImageData(image, 0, 0);
-  return canvas;
+/** A painted bitmap ready to draw. Part of it can be painted again without redoing the rest. */
+export class Layer {
+  readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly image: ImageData;
+
+  constructor({ width, height, data }: Bitmap) {
+    this.canvas = createCanvas(width, height);
+    this.ctx = context2d(this.canvas);
+    this.image = this.ctx.createImageData(width, height);
+    this.image.data.set(data);
+    this.ctx.putImageData(this.image, 0, 0);
+  }
+
+  /** `paint` must only change the given rectangle, in pixels of the layer. */
+  repaint(
+    paint: (bitmap: Bitmap) => void,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void {
+    paint(this.image);
+    this.ctx.putImageData(this.image, 0, 0, x, y, width, height);
+  }
 }
 
 const rasterized = new WeakMap<PixelSprite, HTMLCanvasElement>();

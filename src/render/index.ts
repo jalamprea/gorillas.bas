@@ -3,13 +3,14 @@ import type { MatchState, PlayerIndex, Point, Round, TurnResult } from '../core'
 import { deriveSeed, WORLD_HEIGHT, WORLD_WIDTH } from '../core';
 import type { Extent } from './camera';
 import { gorillaFocus, placeScene, visibleExtent } from './camera';
-import { NIGHT, paintBackdrop, paintCity } from './layers';
+import { NIGHT, paintBackdrop, paintCity, paintWindow } from './layers';
+import { createWindowLights, livingWindows, type WindowLights } from './living-windows';
 import { paintMarker, paintWind } from './overlay';
 import type { SceneFrame } from './painter';
 import { paintFrame } from './painter';
 import type { Blast } from './particles';
 import { createBlast, shakeAt } from './particles';
-import { bitmapToCanvas, context2d, createCanvas } from './pixels';
+import { context2d, createCanvas, Layer } from './pixels';
 import { MATERIALS, SCENERY_MARGIN } from './skyline';
 import type { GorillaLook, TurnTimeline } from './timeline';
 import { bananaAt, createTimeline, dotsAlong, FADE_MS, gorillaAt } from './timeline';
@@ -20,6 +21,8 @@ export type * from './types';
 
 /** A hidden tab stops the clock. This is the most that one frame can advance it. */
 const MAX_FRAME_MS = 100;
+/** The same for the lights of the windows, which rest between changes. */
+const MAX_LIGHTS_MS = 5000;
 /** Extra border around the world, so shaking never shows an edge. */
 const SHAKE_MARGIN = 4;
 const REST_SMOOTH_MS = 420;
@@ -72,8 +75,13 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
 
   let extent: Extent = { left: 0, top: 0, right: WORLD_WIDTH, bottom: WORLD_HEIGHT };
   let frameCanvas: HTMLCanvasElement | null = null;
-  let backdrop: { canvas: HTMLCanvasElement; extent: Extent; seed: number } | null = null;
-  let city: { canvas: HTMLCanvasElement; round: Round } | null = null;
+  let backdrop: { layer: Layer; extent: Extent; seed: number } | null = null;
+  let city: { layer: Layer; round: Round } | null = null;
+  /** Null with reduced motion: the lights never change. */
+  let lights: { control: WindowLights; seed: number } | null = null;
+  let lastLightsTime: number | null = null;
+  /** Wakes the scene for the next change of a light. */
+  let wake: ReturnType<typeof setTimeout> | undefined;
 
   function invalidate(): void {
     if (destroyed || request !== null) return;
@@ -159,12 +167,14 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
   }
 
   function describeFrame(shown: MatchState): SceneFrame {
+    const fades = lights?.control.fades ?? [];
     if (!turn) {
       return {
         gorillas: [restingGorilla(shown, 0), restingGorilla(shown, 1)],
         guides,
         sunShocked: false,
         banana: null,
+        lights: fades,
         blast: null,
       };
     }
@@ -185,6 +195,7 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
       ],
       guides,
       sunShocked: sunHit !== undefined && ms >= sunHit.at,
+      lights: fades,
       banana: at && { at, trail, spinMs: flight.thrower === 0 ? spin : -spin },
       blast:
         blast && ms >= timeline.impactAt
@@ -194,20 +205,46 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
   }
 
   function prepareLayers(round: Round, seed: number): void {
-    if (backdrop?.extent !== extent || backdrop.seed !== seed) {
-      backdrop = { canvas: bitmapToCanvas(paintBackdrop(extent, seed)), extent, seed };
+    const newBackdrop = backdrop?.extent !== extent || backdrop.seed !== seed;
+    const newCity = city?.round !== round;
+    if (!newBackdrop && !newCity) return;
+
+    if (!reducedMotion) {
+      if (lights?.seed !== seed) lights = { control: createWindowLights(seed), seed };
+      lights.control.use(livingWindows(round, extent, seed));
+    }
+    const isLit = lights?.control.isLit;
+    if (newBackdrop) {
+      backdrop = { layer: new Layer(paintBackdrop(extent, seed, isLit)), extent, seed };
       frameCanvas = createCanvas(extent.right - extent.left, extent.bottom - extent.top);
     }
-    if (city?.round !== round) city = { canvas: bitmapToCanvas(paintCity(round)), round };
+    if (newCity) city = { layer: new Layer(paintCity(round, isLit)), round };
   }
 
-  function render(shown: MatchState): void {
+  function advanceLights(ms: number): void {
+    if (!lights || !backdrop || !city) return;
+    for (const window of lights.control.advance(ms)) {
+      const lit = lights.control.isLit(window);
+      const [layer, left, top] =
+        window.layer === 'city' ? [city.layer, 0, 0] : [backdrop.layer, extent.left, extent.top];
+      layer.repaint(
+        (bitmap) => paintWindow(bitmap, extent, window, lit),
+        window.x - left,
+        window.y - top,
+        window.width,
+        window.height,
+      );
+    }
+  }
+
+  function render(shown: MatchState, lightsMs: number): void {
     const { round, config } = shown;
     prepareLayers(round, deriveSeed(config.seed, round.index));
     if (!frameCanvas || !backdrop || !city) return;
+    advanceLights(lightsMs);
 
     const frame = describeFrame(shown);
-    const layers = { backdrop: backdrop.canvas, city: city.canvas };
+    const layers = { backdrop: backdrop.layer.canvas, city: city.layer.canvas };
     paintFrame(context2d(frameCanvas), extent, layers, round.city, options.gorillaIds, art, frame);
     const shake =
       frame.blast && !reducedMotion
@@ -241,6 +278,7 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
 
   function tick(time: number): void {
     request = null;
+    clearTimeout(wake);
     const ms = lastTime === null ? 0 : Math.min(MAX_FRAME_MS, Math.max(0, time - lastTime));
     lastTime = time;
     for (const view of views) view.refresh();
@@ -254,9 +292,19 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
       const { focus, smoothMs } = cameraFocus(view, shown);
       moving = view.follow(focus, ms, smoothMs) || moving;
     }
-    render(shown);
+    const lightsMs = lastLightsTime === null ? 0 : Math.min(MAX_LIGHTS_MS, time - lastLightsTime);
+    lastLightsTime = time;
+    render(shown, lightsMs);
     if (moving || turn || fadeInMs > 0) invalidate();
-    else if (request === null) lastTime = null;
+    else if (request === null) rest();
+  }
+
+  /** Draw nothing until a light changes. A hidden tab gets no frames, so it stays asleep. */
+  function rest(): void {
+    lastTime = null;
+    if (lights && [...views].some((view) => view.visible)) {
+      wake = setTimeout(invalidate, Math.ceil(lights.control.msToNextChange()));
+    }
   }
 
   return {
@@ -304,6 +352,7 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
       if (destroyed) return;
       destroyed = true;
       if (request !== null) cancelAnimationFrame(request);
+      clearTimeout(wake);
       for (const view of views) view.dispose();
       views.clear();
       finishTurn();

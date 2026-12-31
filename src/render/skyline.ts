@@ -1,6 +1,6 @@
 import type { Building, Round } from '../core';
 import { createRng, WORLD_HEIGHT, WORLD_WIDTH } from '../core';
-import type { Color } from './pixels';
+import { type Color, mix } from './pixels';
 
 export interface Material {
   readonly base: Color;
@@ -49,8 +49,9 @@ const ROOF_MARGIN = 7;
 export interface Window {
   readonly x: number;
   readonly y: number;
-  /** Null when the lights are off. */
-  readonly light: Color | null;
+  readonly lit: boolean;
+  /** Color when the light is on. */
+  readonly light: Color;
 }
 
 export function buildingWindows(building: Building): Window[] {
@@ -64,8 +65,10 @@ export function buildingWindows(building: Building): Window[] {
   const windows: Window[] = [];
   for (let y = building.top + ROOF_MARGIN; y + window.height <= WORLD_HEIGHT; y += pitch.y) {
     for (let column = 0; column < columns; column++) {
-      const light = rng.oneIn(darkness) ? LIT[rng.int(0, LIT.length - 1)]! : null;
-      windows.push({ x: left + column * pitch.x, y, light });
+      const x = left + column * pitch.x;
+      const lit = rng.oneIn(darkness);
+      const tone = lit ? rng.int(0, LIT.length - 1) : (x * 5 + y * 3) % LIT.length;
+      windows.push({ x, y, lit, light: LIT[tone]! });
     }
   }
   return windows;
@@ -104,6 +107,37 @@ export interface Backdrop {
   readonly near: readonly Silhouette[];
   /** Neighbors of the city, only visible on canvases wider than the world. */
   readonly sides: readonly Silhouette[];
+}
+
+function backdropRow(wall: Color, litOneIn: number) {
+  return { wall, light: mix(wall, 0xffd97a, 0.3), litOneIn };
+}
+
+/** Look of the rows with windows. The far one is too distant to show them. */
+export const BACKDROP_ROWS = {
+  near: backdropRow(0x181d52, 6),
+  sides: backdropRow(0x0e1233, 4),
+} as const;
+
+export function hasAntenna({ seed }: Silhouette): boolean {
+  return createRng(seed).oneIn(4);
+}
+
+/** One of every `litOneIn` windows starts with the light on. */
+export function silhouetteWindows(
+  { x, width, top, seed }: Silhouette,
+  litOneIn: number,
+): { readonly x: number; readonly y: number; readonly lit: boolean }[] {
+  const rng = createRng(seed);
+  // The first number decides the antenna.
+  rng.oneIn(4);
+  const windows = [];
+  for (let y = top + 5; y < WORLD_HEIGHT - 4; y += 7) {
+    for (let wx = x + 4; wx < x + width - 4; wx += 5) {
+      windows.push({ x: wx, y, lit: rng.oneIn(litOneIn) });
+    }
+  }
+  return windows;
 }
 
 /** The scenery reaches this far to both sides of the world. */
