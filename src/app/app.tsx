@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'preact/hooks';
 import { GORILLAS, GorillaPortrait, gorillaMessages, isGorillaId } from '../art';
 import { createAudioPlayer, MuteButton } from '../audio';
-import type { MatchState } from '../core';
+import { DEFAULT_POINTS_TO_WIN, type MatchState } from '../core';
 import { useMessages } from '../i18n';
 import { InstallButton, UpdateNotice } from '../pwa';
 import {
   addHistoryEntry,
   buildHistoryEntry,
   clearHistory,
+  clearOngoingMatch,
   createDefaultProfile,
   type HistoryEntry,
   history,
   loadHistory,
+  loadOngoingMatch,
   loadProfile,
+  type OngoingMatch,
   profile,
+  saveOngoingMatch,
   saveProfile,
   watchHistory,
   watchProfile,
@@ -34,12 +38,7 @@ type Screen =
   | { readonly name: 'start'; readonly returning?: boolean }
   | { readonly name: 'history' }
   | { readonly name: 'tutorial'; readonly setup: MatchSetup }
-  | {
-      readonly name: 'match';
-      readonly id: string;
-      readonly seed: number;
-      readonly setup: MatchSetup;
-    }
+  | { readonly name: 'match'; readonly match: OngoingMatch }
   | {
       readonly name: 'result';
       readonly setup: MatchSetup;
@@ -55,6 +54,12 @@ export function initApp(): void {
   loadHistory();
   watchProfile();
   watchHistory();
+}
+
+/** Phones close the page while the player answers a message. The match waits for them. */
+function firstScreen(): Screen {
+  const match = loadOngoingMatch();
+  return match ? { name: 'match', match } : { name: 'start' };
 }
 
 const renderPortrait = (id: string, size: number) => <GorillaPortrait id={id} size={size} />;
@@ -73,7 +78,7 @@ function useAudioUnlock(): void {
 
 export function App() {
   const names = useMessages(gorillaMessages);
-  const [screen, setScreen] = useState<Screen>({ name: 'start' });
+  const [screen, setScreen] = useState<Screen>(firstScreen);
   const [introPlayed, setIntroPlayed] = useState(false);
   useAudioUnlock();
   useDoubleClickGuard(screen);
@@ -83,12 +88,22 @@ export function App() {
   const startMatch = (setup: MatchSetup) => {
     if (!introPlayed) audio.play('intro');
     setIntroPlayed(true);
-    setScreen({ name: 'match', id: randomId(), seed: randomSeed(), setup });
+    const config = { seed: randomSeed(), pointsToWin: DEFAULT_POINTS_TO_WIN };
+    const match = { id: randomId(), setup, record: { version: 1, config, throws: [] } } as const;
+    saveOngoingMatch(match);
+    setScreen({ name: 'match', match });
   };
 
-  const finishMatch = (id: string, setup: MatchSetup, state: MatchState) => {
+  const finishMatch = ({ id, setup }: OngoingMatch, state: MatchState) => {
     const entry = buildHistoryEntry({ id, setup, state, finishedAt: new Date().toISOString() });
-    setScreen({ name: 'result', setup, entry, saved: addHistoryEntry(entry) });
+    const saved = addHistoryEntry(entry);
+    clearOngoingMatch();
+    setScreen({ name: 'result', setup, entry, saved });
+  };
+
+  const leaveMatch = () => {
+    clearOngoingMatch();
+    goHome();
   };
 
   switch (screen.name) {
@@ -138,12 +153,13 @@ export function App() {
     case 'match':
       return (
         <MatchScreen
-          key={screen.id}
-          setup={screen.setup}
-          seed={screen.seed}
+          key={screen.match.id}
+          setup={screen.match.setup}
+          record={screen.match.record}
           audio={audio}
-          onFinish={(state) => finishMatch(screen.id, screen.setup, state)}
-          onLeave={goHome}
+          onThrow={(record) => saveOngoingMatch({ ...screen.match, record })}
+          onFinish={(state) => finishMatch(screen.match, state)}
+          onLeave={leaveMatch}
         />
       );
     case 'result':

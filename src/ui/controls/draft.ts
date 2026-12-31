@@ -13,10 +13,13 @@ export type Draft = Readonly<Record<Field, Entry>>;
 
 const START: Throw = { angle: 45, velocity: 50 };
 
-export const START_DRAFT: Draft = {
-  angle: { text: String(START.angle), problem: null },
-  velocity: { text: String(START.velocity), problem: null },
-};
+export function draftOf(shot: Throw | null | undefined): Draft {
+  const { angle, velocity } = shot ?? START;
+  return {
+    angle: { text: String(angle), problem: null },
+    velocity: { text: String(velocity), problem: null },
+  };
+}
 
 /** Check a finished text. Valid numbers are rewritten in their simplest form. */
 export function settle(field: Field, text: string): Entry {

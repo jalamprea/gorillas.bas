@@ -319,9 +319,13 @@ export function createSceneRenderer(options: SceneRendererOptions, art: SceneArt
         updateExtent();
       };
     },
-    show(next) {
+    show(next, flights) {
       if (destroyed) return;
       setState(next);
+      if (flights) {
+        const dots = (index: PlayerIndex) => dotsAlong(flights[index]?.path ?? [], GUIDE_SPACING);
+        guides = [dots(0), dots(1)];
+      }
       fadeInMs = 0;
       finishTurn();
       invalidate();

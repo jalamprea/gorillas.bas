@@ -48,6 +48,8 @@ npm run check    # types, lint, tests and production build
 npm run test:e2e # whole matches in a browser (first run: npx playwright install chromium)
 ```
 
+To try it on a phone in the same network, use the production build: `npm run build && npx vite preview --host`. The development server reloads the page every time the phone comes back from another app.
+
 `npm run format` fixes formatting. The production files are written to `dist/`. See [how to deploy](docs/deploy.md).
 
 ## Technical direction

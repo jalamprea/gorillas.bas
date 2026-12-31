@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { sceneArt } from '../art';
 import { MuteButton } from '../audio';
 import type { AudioPlayer } from '../audio/types';
-import { type MatchState, otherPlayer } from '../core';
+import { type MatchRecord, type MatchState, otherPlayer } from '../core';
 import { format, useMessages } from '../i18n';
 import { createCpuSource } from '../players/cpu';
 import { createHumanSource } from '../players/human';
@@ -40,14 +40,15 @@ export function createMatchRenderer(
   );
 }
 
-function createMatchRuntime(setup: MatchSetup, seed: number, audio: AudioPlayer) {
+function createMatchRuntime({ setup, record, audio, onThrow }: MatchScreenProps) {
   const human = createHumanSource();
   const cpu = createCpuSource(setup.cpuLevel ?? 'normal');
   const [first, second] = setup.players;
   const renderer = createMatchRenderer(setup, audio, (event) => session.onSceneEvent(event));
   const session = createMatchSession({
     setup,
-    seed,
+    record,
+    onThrow,
     sources: [first.kind === 'cpu' ? cpu : human, second.kind === 'cpu' ? cpu : human],
     renderer,
   });
@@ -122,16 +123,19 @@ export function MatchLayout({ renderer, audio, leave, hud, children }: MatchLayo
 
 interface MatchScreenProps {
   readonly setup: MatchSetup;
-  readonly seed: number;
+  /** The match to start or to continue. */
+  readonly record: MatchRecord;
   readonly audio: AudioPlayer;
+  onThrow(record: MatchRecord): void;
   onFinish(state: MatchState): void;
   onLeave(): void;
 }
 
 /** One match from start to end. Give it a new `key` to start another. */
-export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScreenProps) {
+export function MatchScreen(props: MatchScreenProps) {
+  const { setup, audio, onFinish, onLeave } = props;
   const t = useMessages(appMessages);
-  const [{ human, renderer, session }] = useState(() => createMatchRuntime(setup, seed, audio));
+  const [{ human, renderer, session }] = useState(() => createMatchRuntime(props));
   const [showHint, setShowHint] = useState(() => readText(HINT_KEY) === null);
   const leaveDialog = useRef<HTMLDialogElement>(null);
 
@@ -182,6 +186,7 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
           player={player}
           disabled={status !== 'aiming'}
           previousThrow={previousThrows[player]}
+          initialThrows={session.earlierThrows}
           showHint={showHint}
           onHintDismiss={() => {
             setShowHint(false);

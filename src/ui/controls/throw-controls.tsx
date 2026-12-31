@@ -4,7 +4,7 @@ import { format, useMessages } from '../../i18n';
 import { AimDial } from './aim-dial';
 import { AimInstrument, protractorCenter } from './aim-instrument';
 import { type Reader, readAngleFromBelow } from './aiming';
-import { type Draft, type Entry, type Field, START_DRAFT, settle, stepText } from './draft';
+import { type Draft, draftOf, type Entry, type Field, settle, stepText } from './draft';
 import { type Key, Keypad } from './keypad';
 import { messages } from './messages';
 import { NumberField } from './number-field';
@@ -19,6 +19,8 @@ export interface ThrowControlsProps {
   disabled: boolean;
   /** Last throw of this player in this round. */
   previousThrow: Throw | null;
+  /** Values each player starts with, when a match continues. */
+  initialThrows?: readonly [Throw | null, Throw | null];
   showHint: boolean;
   /** First interaction with any control while the hint is visible. */
   onHintDismiss(): void;
@@ -37,7 +39,10 @@ export function ThrowControls(props: ThrowControlsProps) {
   const id = useId();
   const detected = useCoarsePointer();
   const touch = props.coarsePointer ?? detected;
-  const [drafts, setDrafts] = useState<readonly [Draft, Draft]>([START_DRAFT, START_DRAFT]);
+  const [drafts, setDrafts] = useState<readonly [Draft, Draft]>(() => [
+    draftOf(props.initialThrows?.[0]),
+    draftOf(props.initialThrows?.[1]),
+  ]);
   const [active, setActive] = useState<Field | null>(null);
   const [announcement, setAnnouncement] = useState('');
   // Open from the start. Whoever closes it finds it closed on their next turn.
