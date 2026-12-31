@@ -43,3 +43,42 @@ test('the start screen fits on a small phone on its side', async ({ page }) => {
     .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().right));
   expect(Math.max(...edges)).toBeLessThanOrEqual(568);
 });
+
+test('the first press of a new player is never lost', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.getByRole('button', { name: /play solo/i }).click();
+  const box = (await page.getByRole('button', { name: 'Throw', exact: true }).boundingBox())!;
+  await page.mouse.move(box.x + box.width - 8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await expect(page.getByText('Throwing', { exact: true })).toBeVisible();
+});
+
+test('the scene stays visible on a short screen with the keypad open', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'The keypad is only for touch screens');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.getByRole('button', { name: /play solo/i }).click();
+  await page.getByRole('textbox', { name: 'Angle' }).tap();
+  const next = page.getByRole('button', { name: /^next$/i });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  const scene = (await page.getByRole('img', { name: /city/i }).boundingBox())!;
+  expect(scene.height).toBeGreaterThan(50);
+});
+
+test('dragging the dial changes the angle without throwing', async ({ page }) => {
+  await page.getByRole('button', { name: /play solo/i }).click();
+  const angle = page.getByRole('textbox', { name: 'Angle' });
+  const box = (await page.locator('.throw-controls__dial').boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 10, y - 60, { steps: 5 });
+  await page.mouse.move(x + 60, y - 320, { steps: 20 });
+  await page.mouse.up();
+  await expect(angle).not.toHaveValue('45');
+  await expect(page.getByRole('button', { name: 'Throw', exact: true })).toBeEnabled();
+});

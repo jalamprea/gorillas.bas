@@ -1,0 +1,108 @@
+/* Sits on top of the controls, over the scene, on the side of its player. */
+.aim-instrument {
+  --sheet: rgb(0 0 120 / 50%);
+
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  /* Never taller than the scene of a phone in landscape. */
+  width: min(100% - 12px, 460px, (100dvh - 168px) * 1.5);
+  margin: 0 auto;
+}
+
+.aim-instrument__slider {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* On short screens the bar is drawn smaller than a fingertip. */
+.aim-instrument__slider--velocity {
+  position: relative;
+}
+
+.aim-instrument__slider--velocity::after {
+  position: absolute;
+  inset: -6px 0;
+  content: "";
+}
+
+.aim-instrument__slider:active {
+  cursor: grabbing;
+}
+
+.aim-instrument__slider > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.aim-instrument__sheet {
+  fill: var(--sheet);
+}
+
+.aim-instrument__ticks {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 2;
+}
+
+.aim-instrument__label {
+  fill: var(--text);
+  stroke: var(--ink);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-size: 20px;
+  text-anchor: middle;
+}
+
+.aim-instrument__previous {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 4;
+}
+
+.aim-instrument__arrow,
+.aim-instrument__handle {
+  fill: var(--banana);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.aim-instrument__sight {
+  stroke: var(--banana);
+  stroke-dasharray: 4 4;
+}
+
+.aim-instrument__pivot {
+  fill: var(--text);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.aim-instrument__readout {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  stroke-width: 6;
+  paint-order: stroke;
+  font-size: 48px;
+}
+
+.aim-instrument__groove {
+  fill: rgb(0 0 0 / 60%);
+}
+
+.aim-instrument__fill {
+  fill: var(--banana);
+}
+
+@container (width >= 560px) {
+  .aim-instrument {
+    margin: 0 auto 0 6px;
+  }
+
+  .throw-controls--player-1 .aim-instrument {
+    margin: 0 6px 0 auto;
+  }
+}
