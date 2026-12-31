@@ -2,6 +2,8 @@ import type { SceneArt } from '../art/types';
 import type { City, Point } from '../core';
 import { GORILLA_SIZE, SUN } from '../core';
 import type { Extent } from './camera';
+import { lightRects } from './layers';
+import type { Fade } from './living-windows';
 import type { Blast } from './particles';
 import { particleAt } from './particles';
 import { rasterize } from './pixels';
@@ -24,6 +26,8 @@ export interface SceneFrame {
     /** Negative spins to the left. */
     readonly spinMs: number;
   } | null;
+  /** Windows whose light is changing. Their layers show them dark. */
+  readonly lights: readonly Fade[];
   readonly blast: { readonly blast: Blast; readonly ms: number; readonly flash: boolean } | null;
 }
 
@@ -46,9 +50,11 @@ export function paintFrame(
   ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = 1;
   ctx.drawImage(layers.backdrop, extent.left, extent.top);
+  paintLights(ctx, frame.lights, 'backdrop');
   const sun = rasterize(frame.sunShocked ? art.sun.shocked : art.sun.happy);
   drawCentered(ctx, sun, SUN);
   ctx.drawImage(layers.city, 0, 0);
+  paintLights(ctx, frame.lights, 'city');
 
   frame.guides.forEach((dots, player) => {
     ctx.globalAlpha = 0.7;
@@ -67,6 +73,22 @@ export function paintFrame(
 
   if (frame.banana) paintBanana(ctx, art, frame.banana);
   if (frame.blast) paintBlast(ctx, extent, frame.blast);
+}
+
+function paintLights(
+  ctx: CanvasRenderingContext2D,
+  lights: readonly Fade[],
+  layer: Fade['window']['layer'],
+): void {
+  for (const { window, brightness } of lights) {
+    if (window.layer !== layer) continue;
+    ctx.globalAlpha = brightness;
+    for (const { x, y, width, height, color } of lightRects(window)) {
+      ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+      ctx.fillRect(x, y, width, height);
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawCentered(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, at: Point): void {

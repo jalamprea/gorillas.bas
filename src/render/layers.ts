@@ -9,10 +9,11 @@ import {
   WORLD_WIDTH,
 } from '../core';
 import type { Extent } from './camera';
+import { backdropWindows, cityWindows, type IsLit, type LivingWindow } from './living-windows';
 import type { Bitmap, Color } from './pixels';
 import { createBitmap, dither, fillRect, getPixel, mix, setPixel } from './pixels';
 import type { RoofDetail, Silhouette } from './skyline';
-import { buildingWindows, createBackdrop, MATERIALS, roofDetails } from './skyline';
+import { BACKDROP_ROWS, createBackdrop, hasAntenna, MATERIALS, roofDetails } from './skyline';
 
 const SKY: readonly { readonly y: number; readonly color: Color }[] = [
   { y: -40, color: 0x070920 },
@@ -28,10 +29,23 @@ const BAND = 18;
 const GLOW = { color: 0xffb35c, radius: 64 } as const;
 const STAR_CELL = 15;
 const HAZE: Color = 0x8a8fd0;
-const SCENERY = { far: 0x2a3079, near: 0x181d52, side: 0x0e1233 } as const;
+const FAR_WALL: Color = 0x2a3079;
 const STREET = { curb: 0x3a3f63, road: 0x0c0e20, line: 0x4a4f74 } as const;
 const SHADE = { color: 0x0c1036, reach: 230, steps: 7, strength: 0.62 } as const;
 const PROP_ALPHA = 130;
+
+interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where the first pixel of a layer is in the world. */
+type Corner = Pick<Extent, 'left' | 'top'>;
+const WORLD: Corner = { left: 0, top: 0 };
+
+const asBuilt: IsLit = ({ lit }) => lit;
 
 function skyColor(y: number): Color {
   const next = SKY.findIndex((stop) => stop.y > y);
@@ -43,7 +57,7 @@ function skyColor(y: number): Color {
 }
 
 /** Scenery behind the city: sky, stars, distant buildings and the street. */
-export function paintBackdrop(extent: Extent, seed: number): Bitmap {
+export function paintBackdrop(extent: Extent, seed: number, isLit: IsLit = asBuilt): Bitmap {
   const bitmap = createBitmap(extent.right - extent.left, extent.bottom - extent.top);
   const { left, top } = extent;
 
@@ -64,9 +78,15 @@ export function paintBackdrop(extent: Extent, seed: number): Bitmap {
 
   paintStars(bitmap, extent, seed);
   const scenery = createBackdrop(seed);
-  paintSilhouettes(bitmap, extent, scenery.far, SCENERY.far, 0);
-  paintSilhouettes(bitmap, extent, scenery.near, SCENERY.near, 6);
-  paintSilhouettes(bitmap, extent, scenery.sides, SCENERY.side, 4);
+  for (const silhouette of scenery.far) paintSilhouette(bitmap, extent, silhouette, FAR_WALL);
+  for (const row of ['near', 'sides'] as const) {
+    for (const silhouette of scenery[row]) {
+      paintSilhouette(bitmap, extent, silhouette, BACKDROP_ROWS[row].wall);
+      for (const window of backdropWindows(silhouette, BACKDROP_ROWS[row])) {
+        if (isLit(window)) paintLight(bitmap, extent, window);
+      }
+    }
+  }
 
   const street = WORLD_HEIGHT - top;
   fillRect(bitmap, 0, street, bitmap.width, extent.bottom, STREET.road);
@@ -100,31 +120,31 @@ function paintStars(bitmap: Bitmap, { left, top, right }: Extent, seed: number):
   }
 }
 
-function paintSilhouettes(
+function paintSilhouette(
   bitmap: Bitmap,
-  { left, top }: Extent,
-  row: readonly Silhouette[],
-  color: Color,
-  /** One of every `litOneIn` windows is on. 0 paints no windows. */
-  litOneIn: number,
+  extent: Extent,
+  silhouette: Silhouette,
+  wall: Color,
 ): void {
-  for (const { x, width, top: roof, seed } of row) {
-    if (x + width < left || x - left > bitmap.width) continue;
-    for (let y = roof; y < WORLD_HEIGHT; y++) {
-      for (let px = x; px < x + width; px++) {
-        // City haze swallows the base of the distant buildings.
-        const haze = Math.floor(((y - roof) / 200) * 6 + dither(px, y)) * 0.05;
-        setPixel(bitmap, px - left, y - top, mix(color, HAZE, haze));
-      }
-    }
-    const rng = createRng(seed);
-    if (rng.oneIn(4)) fillRect(bitmap, x + (width >> 1) - left, roof - 9 - top, 1, 9, color);
-    if (litOneIn === 0) continue;
-    for (let y = roof + 5; y < WORLD_HEIGHT - 4; y += 7) {
-      for (let wx = x + 4; wx < x + width - 4; wx += 5) {
-        if (rng.oneIn(litOneIn))
-          fillRect(bitmap, wx - left, y - top, 2, 2, mix(color, 0xffd97a, 0.3));
-      }
+  const { x, width, top } = silhouette;
+  if (x + width < extent.left || x > extent.right) return;
+  paintWall(bitmap, extent, silhouette, wall, { x, y: top, width, height: WORLD_HEIGHT - top });
+  if (!hasAntenna(silhouette)) return;
+  fillRect(bitmap, x + (width >> 1) - extent.left, top - 9 - extent.top, 1, 9, wall);
+}
+
+/** City haze swallows the base of the distant buildings. */
+function paintWall(
+  bitmap: Bitmap,
+  { left, top }: Corner,
+  { top: roof }: Silhouette,
+  wall: Color,
+  rect: Rect,
+): void {
+  for (let y = rect.y; y < rect.y + rect.height; y++) {
+    for (let x = rect.x; x < rect.x + rect.width; x++) {
+      const haze = Math.floor(((y - roof) / 200) * 6 + dither(x, y)) * 0.05;
+      setPixel(bitmap, x - left, y - top, mix(wall, HAZE, haze));
     }
   }
 }
@@ -133,13 +153,13 @@ function paintSilhouettes(
  * The playable city, with its craters. A pixel is opaque only where the core says it is
  * solid. Anything a banana can fly through is translucent.
  */
-export function paintCity(round: Round): Bitmap {
+export function paintCity(round: Round, isLit: IsLit = asBuilt): Bitmap {
   const bitmap = createBitmap(WORLD_WIDTH, WORLD_HEIGHT);
   for (const building of round.city.buildings) {
     for (const detail of roofDetails(building, round)) {
       if (isSolid(round.solid, detail.x, building.top)) paintRoofDetail(bitmap, building, detail);
     }
-    paintBuilding(bitmap, building);
+    paintBuilding(bitmap, building, isLit);
   }
   for (const crater of round.craters) carve(bitmap, round, crater.x, crater.y);
   return bitmap;
@@ -163,39 +183,74 @@ function paintRoofDetail(bitmap: Bitmap, { top }: Building, { kind, x, height }:
   }
 }
 
-function paintBuilding(bitmap: Bitmap, building: Building): void {
+function paintBuilding(bitmap: Bitmap, building: Building, isLit: IsLit): void {
   const { x, width, top, color } = building;
   const material = MATERIALS[color];
-  const { width: windowWidth, height: windowHeight } = material.window;
-  const windows = buildingWindows(building);
+  const windows = cityWindows(building);
   const height = WORLD_HEIGHT - top;
 
   fillRect(bitmap, x, top, width, height, material.base);
   paintTexture(bitmap, building);
-  for (const window of windows) {
-    fillRect(bitmap, window.x, window.y, windowWidth, windowHeight, material.unlit);
-    fillRect(bitmap, window.x, window.y, windowWidth, 1, mix(material.unlit, 0x000000, 0.35));
-  }
+  for (const window of windows) paintGlass(bitmap, window, material.unlit);
   fillRect(bitmap, x, top, 1, height, material.light);
   fillRect(bitmap, x + width - 3, top, 3, height, material.dark);
-  shade(bitmap, building);
+  shade(bitmap, building, { x, y: top, width, height });
+  for (const window of windows) if (isLit(window)) paintLight(bitmap, WORLD, window);
 
-  for (const { x: wx, y: wy, light } of windows) {
-    if (light === null) continue;
-    fillRect(bitmap, wx, wy, windowWidth, windowHeight, light);
-    fillRect(bitmap, wx, wy + windowHeight - 1, windowWidth, 1, mix(light, 0xc06030, 0.45));
-  }
   // The bright ledge marks exactly where the solid part begins.
   fillRect(bitmap, x, top, width, 1, mix(material.light, 0xffffff, 0.45));
   fillRect(bitmap, x, top + 1, width, 2, material.light);
   fillRect(bitmap, x, top + 3, width, 1, material.dark);
 }
 
+/** A window with the light off, before the shade. */
+function paintGlass(bitmap: Bitmap, { x, y, width, height }: Rect, unlit: Color): void {
+  fillRect(bitmap, x, y, width, height, unlit);
+  fillRect(bitmap, x, y, width, 1, mix(unlit, 0x000000, 0.35));
+}
+
+/** What the light of a window looks like, as colored rectangles. */
+export function lightRects({
+  layer,
+  x,
+  y,
+  width,
+  height,
+  light,
+}: LivingWindow): (Rect & { readonly color: Color })[] {
+  const whole = { x, y, width, height, color: light };
+  if (layer === 'backdrop') return [whole];
+  return [whole, { ...whole, y: y + height - 1, height: 1, color: mix(light, 0xc06030, 0.45) }];
+}
+
+function paintLight(bitmap: Bitmap, { left, top }: Corner, window: LivingWindow): void {
+  for (const { x, y, width, height, color } of lightRects(window)) {
+    fillRect(bitmap, x - left, y - top, width, height, color);
+  }
+}
+
+/** Paint one window again over its layer, exactly as the whole layer would have it. */
+export function paintWindow(
+  bitmap: Bitmap,
+  extent: Extent,
+  window: LivingWindow,
+  lit: boolean,
+): void {
+  if (window.layer === 'city') {
+    paintGlass(bitmap, window, MATERIALS[window.building.color].unlit);
+    shade(bitmap, window.building, window);
+    if (lit) paintLight(bitmap, WORLD, window);
+  } else {
+    paintWall(bitmap, extent, window.silhouette, window.wall, window);
+    if (lit) paintLight(bitmap, extent, window);
+  }
+}
+
 /** Walls sink into the night towards the street, in dithered steps. */
-function shade(bitmap: Bitmap, { x, width, top }: Building): void {
-  for (let y = top; y < WORLD_HEIGHT; y++) {
+function shade(bitmap: Bitmap, { top }: Building, rect: Rect): void {
+  for (let y = rect.y; y < rect.y + rect.height; y++) {
     const depth = Math.min(1, (y - top) / SHADE.reach) * SHADE.steps;
-    for (let px = x; px < x + width; px++) {
+    for (let px = rect.x; px < rect.x + rect.width; px++) {
       const amount = (Math.floor(depth + dither(px, y)) / SHADE.steps) * SHADE.strength;
       setPixel(bitmap, px, y, mix(getPixel(bitmap, px, y), SHADE.color, amount));
     }

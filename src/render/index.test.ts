@@ -77,7 +77,13 @@ const miss = findTurn(match, (r) => r.flight.impact.kind === 'building');
 
 beforeEach(() => {
   vi.useFakeTimers({
-    toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout'],
+    toFake: [
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+      'setTimeout',
+      'clearTimeout',
+    ],
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     createContext as unknown as HTMLCanvasElement['getContext'],
@@ -196,8 +202,8 @@ describe('animateTurn', () => {
 });
 
 describe('at rest', () => {
-  it('stops drawing once the camera arrives', async () => {
-    const { renderer } = setup();
+  it('with reduced motion, stops drawing once the camera arrives', async () => {
+    const { renderer } = setup(true);
     renderer.show(match);
     await vi.advanceTimersByTimeAsync(100);
     expect(vi.getTimerCount()).toBe(0);
@@ -205,6 +211,31 @@ describe('at rest', () => {
     expect(vi.getTimerCount()).toBe(1);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('only wakes up to change the lights of the windows', async () => {
+    const { renderer } = setup();
+    renderer.show(match);
+    await vi.advanceTimersByTimeAsync(2000);
+    const frames = vi.spyOn(globalThis, 'requestAnimationFrame');
+    await vi.advanceTimersByTimeAsync(60_000);
+    const perSecond = frames.mock.calls.length / 60;
+    expect(perSecond).toBeGreaterThan(1);
+    expect(perSecond).toBeLessThan(10);
+    renderer.destroy();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('sleeps while the tab is hidden', async () => {
+    const { renderer } = setup();
+    renderer.show(match);
+    await vi.advanceTimersByTimeAsync(2000);
+    // A hidden tab accepts the request but does not draw.
+    const frames = vi.fn(() => 1);
+    vi.stubGlobal('requestAnimationFrame', frames);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(frames.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(1);
   });
 });
 
