@@ -136,7 +136,8 @@ export function ThrowControls(props: ThrowControlsProps) {
       onPointerDownCapture={dismissHint}
       onKeyDownCapture={dismissHint}
       onClickCapture={dismissHint}
-      onInputCapture={dismissHint}
+      // Not in the capture phase: hiding the hint renders the field again before its new text is read.
+      onInput={dismissHint}
       onMouseDown={(event) => {
         // Pressing a button keeps the field active, and so its keypad open.
         if (event.target instanceof Element && event.target.closest('button')) {
