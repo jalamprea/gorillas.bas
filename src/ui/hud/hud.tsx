@@ -79,10 +79,12 @@ export function Hud({ names, scores, pointsToWin, turn, status, wind }: HudProps
   };
 
   return (
-    <section class="hud" aria-label={t.hud}>
-      {player(0)}
-      <Wind wind={wind} />
-      {player(1)}
+    <section class="hud-frame" aria-label={t.hud}>
+      <div class="hud">
+        {player(0)}
+        <Wind wind={wind} />
+        {player(1)}
+      </div>
       <p class="visually-hidden" role="status">
         {announcement}
       </p>

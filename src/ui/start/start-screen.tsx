@@ -13,6 +13,8 @@ import { Title } from './title';
 import './start-screen.css';
 
 export interface StartScreenProps {
+  /** Coming from another screen: the focus continues from the title of the panel. */
+  readonly returning?: boolean;
   readonly profile: Profile;
   readonly gorillas: readonly GorillaOption[];
   readonly renderPortrait: RenderPortrait;
@@ -43,7 +45,7 @@ export function StartScreen(props: StartScreenProps) {
 
   // The buttons of the previous step are gone, so the keyboard continues from the title.
   const step = guest ? 'guest' : 'home';
-  const previousStep = useRef(step);
+  const previousStep = useRef(props.returning ? null : step);
   useLayoutEffect(() => {
     if (previousStep.current !== step) heading.current?.focus();
     previousStep.current = step;

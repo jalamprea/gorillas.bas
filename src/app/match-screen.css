@@ -6,7 +6,8 @@
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: manipulation;
+  /* No scroll or zoom by accident. Buttons and fields still work. */
+  touch-action: none;
 }
 
 .match__top {

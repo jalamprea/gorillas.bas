@@ -9,6 +9,7 @@ import {
   HISTORY_LIMIT,
   history,
   loadHistory,
+  watchHistory,
 } from './history';
 import type { HistoryEntry } from './types';
 
@@ -169,5 +170,21 @@ describe('history', () => {
     localStorage.setItem(KEY, JSON.stringify([future, entry(1)]));
     addHistoryEntry(entry(2));
     expect(JSON.parse(localStorage.getItem(KEY)!)).toContainEqual(future);
+  });
+});
+
+describe('history shared with other tabs', () => {
+  it('shows what another tab saves and deletes', () => {
+    clearHistory();
+    watchHistory();
+    const notify = () => window.dispatchEvent(new StorageEvent('storage', { key: KEY }));
+
+    localStorage.setItem(KEY, JSON.stringify([entry(1)]));
+    notify();
+    expect(history.value.map(({ id }) => id)).toEqual(['m1']);
+
+    localStorage.removeItem(KEY);
+    notify();
+    expect(history.value).toEqual([]);
   });
 });

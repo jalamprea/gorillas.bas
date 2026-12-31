@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { sceneArt } from '../art';
 import { MuteButton } from '../audio';
 import type { AudioPlayer } from '../audio/types';
-import type { MatchState } from '../core';
-import { useMessages } from '../i18n';
+import { type MatchState, otherPlayer } from '../core';
+import { format, useMessages } from '../i18n';
 import { createCpuSource } from '../players/cpu';
 import { createHumanSource } from '../players/human';
 import { createSceneRenderer } from '../render';
-import type { CameraName, SceneRenderer } from '../render/types';
+import type { CameraName, SceneEvent, SceneRenderer } from '../render/types';
 import { readText, writeText } from '../storage/safe-storage';
 import { ThrowControls } from '../ui/controls';
 import { Hud } from '../ui/hud';
@@ -21,12 +21,19 @@ import './match-screen.css';
 
 const HINT_KEY = 'hint-seen';
 
-export function createMatchRenderer({ players }: MatchSetup, audio: AudioPlayer): SceneRenderer {
+export function createMatchRenderer(
+  { players }: MatchSetup,
+  audio: AudioPlayer,
+  onEvent?: (event: SceneEvent) => void,
+): SceneRenderer {
   const [first, second] = players;
   return createSceneRenderer(
     {
       gorillaIds: [first.gorillaId, second.gorillaId],
-      onEvent: (event) => audio.play(event),
+      onEvent: (event) => {
+        audio.play(event);
+        onEvent?.(event);
+      },
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     },
     sceneArt,
@@ -37,7 +44,7 @@ function createMatchRuntime(setup: MatchSetup, seed: number, audio: AudioPlayer)
   const human = createHumanSource();
   const cpu = createCpuSource(setup.cpuLevel ?? 'normal');
   const [first, second] = setup.players;
-  const renderer = createMatchRenderer(setup, audio);
+  const renderer = createMatchRenderer(setup, audio, (event) => session.onSceneEvent(event));
   const session = createMatchSession({
     setup,
     seed,
@@ -124,7 +131,7 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
     // A match runs once: a new one mounts a new screen.
   }, []);
 
-  const { state, status, player, previousThrows } = session.view.value;
+  const { state, scores, lastOutcome, status, player, previousThrows } = session.view.value;
   const { players } = setup;
 
   return (
@@ -146,7 +153,7 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
       hud={
         <Hud
           names={[players[0].name, players[1].name]}
-          scores={state.scores}
+          scores={scores}
           pointsToWin={state.config.pointsToWin}
           turn={player}
           status={status}
@@ -167,6 +174,13 @@ export function MatchScreen({ setup, seed, audio, onFinish, onLeave }: MatchScre
           onThrow={(shot) => human.submit(shot)}
         />
       </div>
+      <p class="visually-hidden" role="status">
+        {lastOutcome &&
+          format(t[`outcome_${lastOutcome.hit}`], {
+            name: players[lastOutcome.thrower].name,
+            rival: players[otherPlayer(lastOutcome.thrower)].name,
+          })}
+      </p>
       <dialog ref={leaveDialog} class="panel dialog" aria-labelledby="leave-title">
         <h2 id="leave-title" class="panel__title">
           {t.leaveTitle}

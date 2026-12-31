@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { isData, parsePlayer, readJson } from './parse';
 import { randomName } from './random-name';
-import { writeText } from './safe-storage';
+import { onExternalChange, writeText } from './safe-storage';
 import type { Profile } from './types';
 
 const KEY = 'profile';
@@ -21,11 +21,24 @@ export function loadProfile(): Profile | null {
   return profile.value;
 }
 
+/** Use the profile that another tab saved, so this one does not bring back old values. */
+export function watchProfile(): void {
+  onExternalChange((key) => {
+    if (key === KEY) profile.value = parseProfile(readJson(KEY)) ?? profile.value;
+  });
+}
+
+function isFromNewerGame(stored: unknown): boolean {
+  return isData(stored) && typeof stored.version === 'number' && stored.version > 1;
+}
+
 /** Returns whether it was saved in the browser. The profile in memory changes anyway. */
 export function saveProfile(next: Profile): boolean {
   const valid = parseProfile(next);
   if (!valid) return false;
   profile.value = valid;
+  // Not readable here, but not ours to replace.
+  if (isFromNewerGame(readJson(KEY))) return false;
   return writeText(KEY, JSON.stringify(valid));
 }
 

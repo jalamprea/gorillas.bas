@@ -77,6 +77,31 @@ describe('createMatchSession', () => {
     expect(renderer.setActivePlayer.mock.calls).toEqual([[0], [1]]);
   });
 
+  it('shows the new score at the moment of the hit', async () => {
+    const shown: unknown[] = [];
+    const renderer = {
+      ...fakeRenderer(),
+      animateTurn: vi.fn(async () => {
+        shown.push(session.view.value.scores);
+        session.onSceneEvent('gorillaHit');
+        shown.push(session.view.value.scores);
+      }),
+    };
+    const session = createMatchSession({
+      setup,
+      seed: 7,
+      sources: [player(true), player(false)],
+      renderer,
+      pointsToWin: 1,
+    });
+    await session.run(new AbortController().signal);
+    expect(shown).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    expect(session.view.value.lastOutcome).toEqual({ thrower: 0, hit: 'opponent' });
+  });
+
   it('stops when the player leaves during an animation', async () => {
     const abort = new AbortController();
     const second = player(true);

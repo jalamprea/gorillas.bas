@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import type { CpuLevel, MatchSetup } from '../app/types';
 import { isValidThrow, type MatchRecord, type MatchState, type Throw, toRecord } from '../core';
 import { isData, isId, parsePlayer, readJson } from './parse';
-import { remove, writeText } from './safe-storage';
+import { onExternalChange, remove, writeText } from './safe-storage';
 import type { HistoryEntry } from './types';
 
 const KEY = 'history';
@@ -77,6 +77,13 @@ function merge(...lists: (readonly HistoryEntry[])[]): readonly HistoryEntry[] {
 export function loadHistory(): readonly HistoryEntry[] {
   history.value = merge(readStored().entries, unsaved);
   return history.value;
+}
+
+/** Show what other tabs save or delete. */
+export function watchHistory(): void {
+  onExternalChange((key) => {
+    if (key === KEY || key === null) loadHistory();
+  });
 }
 
 /** Returns whether it was saved in the browser. Adding the same match again changes nothing. */
